@@ -1,0 +1,27 @@
+{
+  "timezone": "Asia/Phnom_Penh",
+  "date_dayfirst": false,
+  "slack_threshold_m": 0.02,
+  "min_plausible_level_m": -3,
+  "max_plausible_level_m": 20,
+  "stations": {
+    "PP": {
+      "name": "Phnom Penh Port",
+      "url": "https://ffw.mrcmekong.org/stations.php?StCode=PPP&StName=Phnom%20Penh%20Port",
+      "offset_to_hatien_m": 0.0,
+      "datum_verified": false
+    },
+    "PK": {
+      "name": "Prek Kdam",
+      "url": "https://ffw.mrcmekong.org/stations.php?StCode=PRE&StName=Prek%20Kdam%20(Tonle%20Sap)",
+      "offset_to_hatien_m": 0.0,
+      "datum_verified": false
+    },
+    "KL": {
+      "name": "Kompong Luong",
+      "url": "https://www.dhrw-cam.org/stations.php?StCode=020106&StName=Kampong%20Loung",
+      "offset_to_hatien_m": 0.0,
+      "datum_verified": false
+    }
+  }
+}

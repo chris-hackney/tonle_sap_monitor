@@ -1,0 +1,268 @@
+"""Turn stored gauge readings into datum-aligned levels, flows, trends and a summary."""
+import csv, json
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+from statistics import mean
+
+from model import compute_row
+
+SECONDS_PER_DAY = 86400
+MIN_RUN_DAYS = 3  # a direction change must persist this long to count as a reversal
+
+
+def daily_levels(readings_path, cfg):
+    """Daily mean level per station, shifted onto the Ha Tien datum."""
+    acc = defaultdict(lambda: defaultdict(list))
+    with Path(readings_path).open(newline="") as f:
+        for r in csv.DictReader(f):
+            off = cfg["stations"][r["station"]]["offset_to_hatien_m"]
+            acc[r["datetime"][:10]][r["station"]].append(float(r["raw_level_m"]) + off)
+    return {d: {s: round(mean(v), 3) for s, v in st.items()} for d, st in acc.items()}
+
+
+def build_rows(levels, slack):
+    rows = []
+    for d in sorted(levels):
+        st = levels[d]
+        row = {"date": d, "wl_pp": st.get("PP"), "wl_pk": st.get("PK"), "wl_kl": st.get("KL")}
+        if all(row[k] is not None for k in ("wl_pp", "wl_pk", "wl_kl")):
+            row.update(compute_row(row["wl_pp"], row["wl_pk"], row["wl_kl"], slack))
+        else:
+            row.update({"gradient_m": None, "F": None, "direction": None, "q_m3s": None, "pk_clipped": False})
+        rows.append(row)
+    return rows
+
+
+def reversals(rows):
+    """Dates when the flow direction switched and then held for >= MIN_RUN_DAYS days."""
+    seq = [(r["date"], r["direction"]) for r in rows if r["direction"] in ("in", "out")]
+    runs = []
+    for d, dirn in seq:
+        if runs and runs[-1]["dir"] == dirn:
+            runs[-1]["n"] += 1
+            runs[-1]["last"] = d
+        else:
+            runs.append({"dir": dirn, "start": d, "last": d, "n": 1})
+    # merge short flickers into their neighbours
+    merged = []
+    for r in runs:
+        if r["n"] < MIN_RUN_DAYS and merged:
+            merged[-1]["last"] = r["last"]
+            merged[-1]["n"] += r["n"]
+        elif merged and merged[-1]["dir"] == r["dir"]:
+            merged[-1]["last"] = r["last"]
+            merged[-1]["n"] += r["n"]
+        else:
+            merged.append(dict(r))
+    events = [{"date": r["start"], "to": r["dir"]} for r in merged[1:]]
+    return events, merged
+
+
+def _slope(points):
+    """Least-squares slope of (day_index, value) pairs, per day."""
+    n = len(points)
+    if n < 3:
+        return None
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    mx, my = sum(xs) / n, sum(ys) / n
+    den = sum((x - mx) ** 2 for x in xs)
+    return None if den == 0 else sum((x - mx) * (y - my) for x, y in points) / den
+
+
+def window_trend(rows, days):
+    valid = [r for r in rows if r["q_m3s"] is not None]
+    if not valid:
+        return None
+    end = datetime.strptime(valid[-1]["date"], "%Y-%m-%d")
+    start = end - timedelta(days=days)
+    win = [r for r in valid if datetime.strptime(r["date"], "%Y-%m-%d") > start]
+    pts = [((datetime.strptime(r["date"], "%Y-%m-%d") - start).days, r["q_m3s"]) for r in win]
+    s = _slope(pts)
+    return {
+        "days": days,
+        "n": len(win),
+        "mean_q": round(mean(r["q_m3s"] for r in win), 0),
+        "slope_q_per_day": None if s is None else round(s, 1),
+        "slope_gradient_per_day": None if len(win) < 3 else round(_slope(
+            [((datetime.strptime(r["date"], "%Y-%m-%d") - start).days, r["gradient_m"]) for r in win]), 4),
+    }
+
+
+def annual(rows):
+    by = defaultdict(list)
+    for r in rows:
+        if r["q_m3s"] is not None:
+            by[r["date"][:4]].append(r)
+    out = []
+    for y, rs in sorted(by.items()):
+        inflow = sum(r["q_m3s"] for r in rs if r["q_m3s"] > 0) * SECONDS_PER_DAY / 1e9
+        outflow = -sum(r["q_m3s"] for r in rs if r["q_m3s"] < 0) * SECONDS_PER_DAY / 1e9
+        ins = [r for r in rs if r["q_m3s"] > 0]
+        outs = [r for r in rs if r["q_m3s"] < 0]
+        out.append({
+            "year": int(y),
+            "days_with_data": len(rs),
+            "inflow_km3": round(inflow, 2),
+            "outflow_km3": round(outflow, 2),
+            "net_km3": round(inflow - outflow, 2),
+            "peak_inflow_m3s": round(max((r["q_m3s"] for r in ins), default=0)),
+            "peak_inflow_date": max(ins, key=lambda r: r["q_m3s"])["date"] if ins else None,
+            "peak_outflow_m3s": round(-min((r["q_m3s"] for r in outs), default=0)),
+            "peak_outflow_date": min(outs, key=lambda r: r["q_m3s"])["date"] if outs else None,
+        })
+    return out
+
+
+def _pct(vals, p):
+    v = sorted(vals)
+    if not v:
+        return None
+    k = (len(v) - 1) * p
+    lo = int(k)
+    hi = min(lo + 1, len(v) - 1)
+    return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+
+def _doy(date_str):
+    """Day of year on a 365-day calendar (29 Feb folds onto 28 Feb)."""
+    d = datetime.strptime(date_str, "%Y-%m-%d")
+    md = (d.month, d.day)
+    if md == (2, 29):
+        md = (2, 28)
+    return datetime(2001, *md).timetuple().tm_yday
+
+
+def seasonal(rows, half_window=7, min_years=3):
+    """Climatology by day of year: median and 10-90% range of Q and lake level,
+    pooling +/- half_window days across all years to smooth it."""
+    by = defaultdict(lambda: {"q": [], "kl": []})
+    years = defaultdict(set)
+    for r in rows:
+        if r["q_m3s"] is None:
+            continue
+        k = _doy(r["date"])
+        by[k]["q"].append(r["q_m3s"])
+        by[k]["kl"].append(r["wl_kl"])
+        years[k].add(r["date"][:4])
+    out = {"doy": [], "q_p50": [], "q_p10": [], "q_p90": [], "kl_p50": [], "kl_p10": [], "kl_p90": [], "n_years": []}
+    for k in range(1, 366):
+        q, kl, ny = [], [], set()
+        for dk in range(k - half_window, k + half_window + 1):
+            kk = (dk - 1) % 365 + 1
+            q += by[kk]["q"]; kl += by[kk]["kl"]; ny |= years[kk]
+        if len(ny) < min_years:
+            continue
+        out["doy"].append(k)
+        for name, vals in (("q", q), ("kl", kl)):
+            for tag, p in (("p50", .5), ("p10", .1), ("p90", .9)):
+                out[f"{name}_{tag}"].append(round(_pct(vals, p), 2 if name == "kl" else 0))
+        out["n_years"].append(len(ny))
+    return out
+
+
+def reversal_timing(events):
+    """Per calendar year: day-of-year (and date) of the first turn to inflow and the first
+    turn to outflow *after* it, i.e. the start and end of the lake-filling season."""
+    by = defaultdict(dict)
+    for e in events:
+        y = e["date"][:4]
+        if e["to"] == "in" and "to_in" not in by[y]:
+            by[y]["to_in"] = e["date"]
+        elif e["to"] == "out" and "to_in" in by[y] and "to_out" not in by[y]:
+            by[y]["to_out"] = e["date"]
+    out = []
+    for y, v in sorted(by.items()):
+        out.append({"year": int(y),
+                    "to_in": v.get("to_in"), "to_in_doy": _doy(v["to_in"]) if v.get("to_in") else None,
+                    "to_out": v.get("to_out"), "to_out_doy": _doy(v["to_out"]) if v.get("to_out") else None})
+    for o in out:
+        o["inflow_season_days"] = (o["to_out_doy"] - o["to_in_doy"]) if o["to_in_doy"] and o["to_out_doy"] else None
+    return out
+
+
+def linfit(xs, ys):
+    """Slope per x unit, r2 and n of a least-squares line; None if fewer than 5 points."""
+    pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
+    n = len(pts)
+    if n < 5:
+        return None
+    mx = sum(p[0] for p in pts) / n
+    my = sum(p[1] for p in pts) / n
+    sxx = sum((p[0] - mx) ** 2 for p in pts)
+    sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
+    syy = sum((p[1] - my) ** 2 for p in pts)
+    if sxx == 0 or syy == 0:
+        return {"slope": 0.0, "r2": 0.0, "n": n}
+    return {"slope": round(sxy / sxx, 3), "r2": round(sxy * sxy / (sxx * syy), 3), "n": n}
+
+
+def long_term(annual_rows, timing):
+    full = [a for a in annual_rows if a["days_with_data"] >= 330]
+    yrs = [a["year"] for a in full]
+    t = {
+        "years_used": yrs,
+        "inflow_km3_per_yr": linfit(yrs, [a["inflow_km3"] for a in full]),
+        "outflow_km3_per_yr": linfit(yrs, [a["outflow_km3"] for a in full]),
+        "peak_inflow_m3s_per_yr": linfit(yrs, [a["peak_inflow_m3s"] for a in full]),
+    }
+    ty = [x for x in timing if x["to_in_doy"]]
+    t["to_in_days_per_yr"] = linfit([x["year"] for x in ty], [x["to_in_doy"] for x in ty])
+    to = [x for x in timing if x["to_out_doy"]]
+    t["to_out_days_per_yr"] = linfit([x["year"] for x in to], [x["to_out_doy"] for x in to])
+    sd = [x for x in timing if x["inflow_season_days"]]
+    t["season_days_per_yr"] = linfit([x["year"] for x in sd], [x["inflow_season_days"] for x in sd])
+    return t
+
+
+def write_flows(rows, path):
+    cols = ["date", "wl_pp", "wl_pk", "wl_kl", "gradient_m", "F", "direction", "q_m3s"]
+    with Path(path).open("w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(cols)
+        for r in rows:
+            w.writerow(["" if r[c] is None else r[c] for c in cols])
+
+
+def build(cfg, store_path, out_dir, scrape_status, generated_at):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if not Path(store_path).exists():
+        summary = {"generated_at": generated_at, "empty": True}
+        (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+        write_flows([], out_dir / "flows.csv")
+        return
+    levels = daily_levels(store_path, cfg)
+    rows = build_rows(levels, cfg["slack_threshold_m"])
+    write_flows(rows, out_dir / "flows.csv")
+    complete = [r for r in rows if r["q_m3s"] is not None]
+    events, runs = reversals(rows)
+    latest = complete[-1] if complete else None
+    prev7 = next((r for r in reversed(complete) if latest and
+                  (datetime.strptime(latest["date"], "%Y-%m-%d") - datetime.strptime(r["date"], "%Y-%m-%d")).days >= 7), None)
+    cur_run = runs[-1] if runs else None
+    summary = {
+        "generated_at": generated_at,
+        "empty": latest is None,
+        "datum": "Ha Tien",
+        "stations": {k: {"name": v["name"], "offset_to_hatien_m": v["offset_to_hatien_m"],
+                         "datum_verified": v["datum_verified"]} for k, v in cfg["stations"].items()},
+        "scrape_status": scrape_status,
+        "first_date": rows[0]["date"] if rows else None,
+        "last_date": rows[-1]["date"] if rows else None,
+        "n_days": len(rows),
+        "n_days_complete": len(complete),
+        "latest": latest,
+        "change_7d_m3s": None if not (latest and prev7) else round(latest["q_m3s"] - prev7["q_m3s"]),
+        "current_run": None if not cur_run else {
+            "direction": cur_run["dir"], "since": cur_run["start"],
+            "days": (datetime.strptime(latest["date"], "%Y-%m-%d") - datetime.strptime(cur_run["start"], "%Y-%m-%d")).days + 1},
+        "trends": [t for t in (window_trend(rows, 7), window_trend(rows, 30)) if t],
+        "reversals": events,
+        "annual": annual(rows),
+        "seasonal": seasonal(rows),
+        "reversal_timing": reversal_timing(events),
+    }
+    summary["long_term"] = long_term(summary["annual"], summary["reversal_timing"])
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
