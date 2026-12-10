@@ -21,32 +21,30 @@ Inflow when WL_PP > WL_KL, outflow when lower. Output sign: **+ into the lake, �
 Choices beyond the slide: Q_in is floored at 0 (the polynomial is negative for F < ~0.9); levels within
 `slack_threshold_m` of each other are labelled "slack" with Q = 0; daily means are used.
 
+## Data sources and datum
+
+Per gauge, the scraper tries (1) the MRC time-series API (`api_url` in `config.json`, Highcharts JSON with
+13-digit millisecond timestamps, record back to 1960), then (2) the station web page (latest reading only).
+Everything is stored as one daily mean per gauge in `docs/data/readings.csv`.
+
+Gauges report height above their own zero. Each value is raised by the zero's height above MSL
+(`zero_gauge_above_msl_m`: Phnom Penh Port 0, Prek Kdam 0.08, Kompong Luong 0.64) so all three share one
+reference, MSL (`reference_datum`). The slide-3 fit used Ha Tien; a constant datum offset leaves the level
+difference unchanged but slightly alters the WL_PK^1.2 term. To use Ha Tien instead, set `reference_datum` to
+`"Ha Tien"` and `msl_to_hatien_m` to the conversion. Watch for gauge-zero re-surveys over six decades: a step
+change in a gauge's record will show up as a false trend.
+
 ## Set-up
 
-1. Create a repo, push this folder.
+1. Create a repo, push this folder (GitHub Desktop is easiest; the web uploader drops hidden folders).
 2. **Settings → Pages**: deploy from branch `main`, folder `/docs`.
 3. **Settings → Actions → General → Workflow permissions**: Read and write.
-4. **Actions → Update data → Run workflow**. Open the run's `scraped-html` artifact if a gauge parses 0 rows.
+4. **Actions → Update data → Run workflow**. The log prints, per gauge, the source used, days stored and date range.
 
-## Two things you must check before trusting the output
+## Historical data from Excel or CSV (optional)
 
-**1. Datum.** I could not verify what datum each gauge page reports in, so `config.json` ships with
-`offset_to_hatien_m: 0.0` and `datum_verified: false` for all three, and the site shows a warning until you
-change that. Look up each gauge's zero-level / datum on the MRC and DHRW station metadata, set
-`offset_to_hatien_m` (metres to *add* to the reported level to reach Ha Tien), then set `datum_verified: true`.
-Offsets are applied when flows are computed, so changing them re-bases the whole history on the next run.
-
-**2. Parser.** The scraper tries (a) any HTML table with a date column and a "level" column, then (b) chart
-data embedded in `<script>` tags. It was tested on mock markup, not the live pages (my build environment could
-not reach them). If the first run reports `parsed 0 readings`, run
-`python scraper/scrape.py --save-html`, open `scraper/debug/<code>.html`, and adjust
-`extract_table_rows` / `extract_script_rows` in `scraper/scrape.py`. If dates read as day/month, set
-`"date_dayfirst": true`.
-
-## Historical data (Excel or CSV)
-
-The gauge pages only show recent readings, so history comes from your own files. Put them in a `raw/` folder
-(git-ignored) and, from the repo folder:
+The API already returns the full record, so this is only needed for gauges or periods the API lacks. Put the
+files in a `raw/` folder (git-ignored) and, from the repo folder:
 
 ```
 pip install -r requirements.txt -r requirements-import.txt

@@ -49,6 +49,9 @@
   function render() {
     var s = state.summary;
     if (!s || s.empty || !s.latest) { empty(); return; }
+    var dn = s.reference_datum === "MSL" ? "Levels relative to mean sea level (MSL)" : "Levels on the " + s.reference_datum + " datum";
+    document.querySelectorAll(".datum-name").forEach(function (n) { n.textContent = dn; });
+    document.querySelectorAll(".datum-short").forEach(function (n) { n.textContent = s.reference_datum; });
     renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s); renderTable();
     el("stamp").textContent = "Latest complete day: " + fmtDate(s.latest.date) + ". Page data rebuilt " +
       new Date(s.generated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + ".";
@@ -98,10 +101,8 @@
 
   function renderBanner(s) {
     var msgs = [];
-    var unverified = Object.keys(s.stations).filter(function (k) { return !s.stations[k].datum_verified; })
-      .map(function (k) { return s.stations[k].name; });
-    if (unverified.length) msgs.push("<p><strong>Datum check needed.</strong> The offset to the Ha Tien datum has not been confirmed for " +
-      unverified.join(", ") + ". Until it is, levels are shown as reported by the gauge pages. Set <code>offset_to_hatien_m</code> and <code>datum_verified</code> in <code>config.json</code>.</p>");
+    if (s.reference_datum !== "MSL" && !s.msl_to_hatien_verified) msgs.push("<p><strong>Datum check needed.</strong> Levels are the gauge readings plus each gauge’s zero height above MSL, with no MSL-to-Ha Tien conversion applied (currently " +
+      fmt(s.msl_to_hatien_m) + " m). Confirm the conversion and set <code>msl_to_hatien_m</code> and <code>msl_to_hatien_verified</code> in <code>config.json</code>.</p>");
     var failed = Object.keys(s.scrape_status || {}).filter(function (k) { return s.scrape_status[k].ok === false; })
       .map(function (k) { return s.stations[k].name; });
     if (failed.length) msgs.push("<p><strong>Last update missed a gauge.</strong> No new readings from " + failed.join(", ") + ".</p>");
@@ -115,11 +116,25 @@
       var end = new Date(rows[rows.length - 1].date + "T00:00:00Z").getTime() - state.days * 864e5;
       rows = rows.filter(function (r) { return new Date(r.date + "T00:00:00Z").getTime() >= end; });
     }
-    return rows;
+    // Long ranges: average into ~1,500 buckets so the charts stay quick and readable
+    var MAXPTS = 1500, step = Math.ceil(rows.length / MAXPTS);
+    if (step <= 1) return rows;
+    var keys = ["wl_pp", "wl_pk", "wl_kl", "q_m3s"], out = [];
+    for (var i = 0; i < rows.length; i += step) {
+      var chunk = rows.slice(i, i + step), o = { date: chunk[0].date };
+      keys.forEach(function (k) {
+        var v = chunk.map(function (r) { return r[k]; }).filter(function (x) { return x != null; });
+        o[k] = v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+      });
+      out.push(o);
+    }
+    return out;
   }
 
   function renderCharts() {
     var rows = slice(), labels = rows.map(function (r) { return r.date; });
+    var agg = rows.length && state.rows.length > rows.length && rows.length > 1 ? "averaged" : "";
+    el("flowNote").textContent = agg && state.days === 0 ? "Long ranges are averaged into about 1,500 points so the chart stays readable." : "";
     Chart.defaults.font.family = '"Public Sans", system-ui, sans-serif';
     Chart.defaults.color = "#44585C";
     var xopt = { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } };
@@ -147,7 +162,7 @@
       responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 12, usePointStyle: true } },
         tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + fmt(c.parsed.y) + " m"; } } } },
-      scales: { x: xopt, y: { title: { display: true, text: "Level, m (Ha Tien datum)" }, grid: { color: "#D5DEDD" } } }
+      scales: { x: xopt, y: { title: { display: true, text: "Level, m (" + (state.summary && state.summary.reference_datum || "MSL") + ")" }, grid: { color: "#D5DEDD" } } }
     };
     if (state.levelChart) { state.levelChart.data = ld; state.levelChart.update(); }
     else state.levelChart = new Chart(el("levelChart"), { type: "line", data: ld, options: lopts });

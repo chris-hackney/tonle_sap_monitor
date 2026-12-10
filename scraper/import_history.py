@@ -129,10 +129,7 @@ def main():
         return
     store = scrape.load_readings()
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for x, y in zip(d, v):
-        key = (x.strftime("%Y-%m-%d %H:%M"), a.station)
-        store[key] = {"datetime": key[0], "station": a.station, "raw_level_m": f"{float(y):.3f}",
-                      "source_url": f"import:{Path(a.file).name}", "fetched_at": now}
+    scrape.store_daily(store, a.station, [(x.to_pydatetime(), float(y)) for x, y in zip(d, v)])
     scrape.save_readings(store)
     compute.build(cfg, scrape.READINGS, scrape.DATA, {}, now)
     print("  saved; flows.csv and summary.json rebuilt.")

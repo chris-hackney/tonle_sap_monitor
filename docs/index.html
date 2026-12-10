@@ -28,7 +28,7 @@
         <path id="flow" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="flow-line"/>
         <g id="nodes"></g>
       </svg>
-      <figcaption>Levels on the Ha Tien datum. Distances between gauges are not to scale.</figcaption>
+      <figcaption><span class="datum-name">Levels relative to mean sea level (MSL)</span>. Distances between gauges are not to scale.</figcaption>
     </figure>
 
     <dl class="facts" id="facts"></dl>
@@ -49,6 +49,7 @@
       </div>
     </div>
     <p class="note">Positive values flow into the lake (silt-coloured); negative values flow out of it (lake-coloured). Modelled from the three gauges, in m³/s.</p>
+    <p class="note small" id="flowNote"></p>
     <div class="chart tall"><canvas id="flowChart"></canvas></div>
   </section>
 
@@ -112,11 +113,11 @@
 
   <section aria-labelledby="h-method" class="method">
     <h2 id="h-method">How the numbers are made</h2>
-    <p>Gauge levels come from the Mekong River Commission (Phnom Penh Port, Prek Kdam) and the Department of Hydrology and River Works, Cambodia (Kompong Luong). Each reading is shifted to the Ha Tien datum before use, and daily means are taken.</p>
+    <p>Gauge levels come from the Mekong River Commission (Phnom Penh Port, Prek Kdam) and the Department of Hydrology and River Works, Cambodia (Kompong Luong). Each gauge reads height above its own zero, so each reading is first raised by that zero’s height above mean sea level (Phnom Penh Port 0 m, Prek Kdam 0.08 m, Kompong Luong 0.64 m). That puts all three on one reference, <span class="datum-short">MSL</span>, and daily means are taken.</p>
     <p class="eq">F = WL<sub>PK</sub><sup>1.2</sup> × |WL<sub>PP</sub> − WL<sub>KL</sub>|<sup>0.5</sup></p>
     <p class="eq">Q<sub>in</sub> = −15.0467 F² + 859.839 F − 782.264 <span>(r² = 0.95)</span></p>
     <p class="eq">Q<sub>out</sub> = 8.784 F² + 434.465 F + 167.151 <span>(r² = 0.98)</span></p>
-    <p>Based on Kummu et al. (2013), updated to 2026. Flow is inflow when the Phnom Penh level is above Kompong Luong and outflow when it is below. The inflow polynomial is negative for very small F, so it is set to zero there. When the two levels differ by less than the slack threshold (set in <code>config.json</code>), flow is shown as slack. These are modelled values, not direct discharge measurements.</p>
+    <p>Based on Kummu et al. (2013), updated to 2026. Flow is inflow when the Phnom Penh level is above Kompong Luong and outflow when it is below. The fitted equations were developed on the Ha Tien datum; a constant offset between datums leaves the level difference unchanged but slightly alters the WL<sub>PK</sub> term. The inflow polynomial is negative for very small F, so it is set to zero there. When the two levels differ by less than the slack threshold (set in <code>config.json</code>), flow is shown as slack. These are modelled values, not direct discharge measurements.</p>
   </section>
 </main>
 

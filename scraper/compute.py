@@ -11,13 +11,21 @@ SECONDS_PER_DAY = 86400
 MIN_RUN_DAYS = 3  # a direction change must persist this long to count as a reversal
 
 
+def station_offset(cfg, code):
+    """Metres to add to a gauge's reported level (above its zero gauge) to reach the Ha Tien datum:
+    zero-gauge height above MSL, plus the MSL-to-Ha Tien conversion."""
+    conv = cfg["msl_to_hatien_m"] if cfg.get("reference_datum", "Ha Tien") == "Ha Tien" else 0.0
+    return cfg["stations"][code]["zero_gauge_above_msl_m"] + conv
+
+
 def daily_levels(readings_path, cfg):
     """Daily mean level per station, shifted onto the Ha Tien datum."""
     acc = defaultdict(lambda: defaultdict(list))
     with Path(readings_path).open(newline="") as f:
         for r in csv.DictReader(f):
-            off = cfg["stations"][r["station"]]["offset_to_hatien_m"]
-            acc[r["datetime"][:10]][r["station"]].append(float(r["raw_level_m"]) + off)
+            off = station_offset(cfg, r["station"])
+            day = (r.get("date") or r.get("datetime"))[:10]
+            acc[day][r["station"]].append(float(r["raw_level_m"]) + off)
     return {d: {s: round(mean(v), 3) for s, v in st.items()} for d, st in acc.items()}
 
 
@@ -245,9 +253,12 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
     summary = {
         "generated_at": generated_at,
         "empty": latest is None,
-        "datum": "Ha Tien",
-        "stations": {k: {"name": v["name"], "offset_to_hatien_m": v["offset_to_hatien_m"],
-                         "datum_verified": v["datum_verified"]} for k, v in cfg["stations"].items()},
+        "datum": cfg.get("reference_datum", "Ha Tien"),
+        "reference_datum": cfg.get("reference_datum", "Ha Tien"),
+        "stations": {k: {"name": v["name"], "zero_gauge_above_msl_m": v["zero_gauge_above_msl_m"],
+                         "offset_to_hatien_m": round(station_offset(cfg, k), 3)} for k, v in cfg["stations"].items()},
+        "msl_to_hatien_m": cfg["msl_to_hatien_m"],
+        "msl_to_hatien_verified": cfg["msl_to_hatien_verified"],
         "scrape_status": scrape_status,
         "first_date": rows[0]["date"] if rows else None,
         "last_date": rows[-1]["date"] if rows else None,

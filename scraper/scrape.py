@@ -21,7 +21,7 @@ import compute  # noqa: E402
 
 DATA = ROOT / "docs" / "data"
 READINGS = DATA / "readings.csv"
-FIELDS = ["datetime", "station", "raw_level_m", "source_url", "fetched_at"]
+FIELDS = ["date", "station", "raw_level_m"]
 UA = {"User-Agent": "tonle-sap-monitor/1.0 (research dashboard; github actions)"}
 
 ISO_RE = re.compile(r"^\s*(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?")
@@ -89,7 +89,11 @@ JS_ISO = re.compile(r"""["']?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?)["']?\s*,\s*
 JS_UTC = re.compile(r"Date\.UTC\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})(?:\s*,\s*(\d{1,2}))?(?:\s*,\s*(\d{1,2}))?[^)]*\)\s*,\s*(-?\d+(?:\.\d+)?)")
 
 
-def extract_script_rows(soup):
+JS_DMY = re.compile(r"""["'](\d{1,2}[-/]\d{1,2}[-/]\d{4}(?:[ T]\d{1,2}:\d{2})?)["']\s*,\s*(-?\d+(?:\.\d+)?)""")
+JS_NEWDATE = re.compile(r"new\s+Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})(?:\s*,\s*(\d{1,2}))?(?:\s*,\s*(\d{1,2}))?[^)]*\)\s*,\s*(-?\d+(?:\.\d+)?)")
+
+
+def extract_script_rows(soup, dayfirst=True):
     """Fallback: chart data embedded in <script> blocks (Highcharts/Chart.js style)."""
     out = []
     for s in soup.find_all("script"):
@@ -98,11 +102,99 @@ def extract_script_rows(soup):
             dt = parse_dt(ds, False)
             if dt:
                 out.append((dt, float(v)))
+        for ds, v in JS_DMY.findall(t):
+            dt = parse_dt(ds, dayfirst)
+            if dt:
+                out.append((dt, float(v)))
+        for y, mo, d, h, mi, v in JS_NEWDATE.findall(t):
+            try:  # JS months are 0-based
+                out.append((datetime(int(y), int(mo) + 1, int(d), int(h or 0), int(mi or 0)), float(v)))
+            except ValueError:
+                pass
         for y, mo, d, h, mi, v in JS_UTC.findall(t):
             try:  # Date.UTC months are 0-based
                 out.append((datetime(int(y), int(mo) + 1, int(d), int(h or 0), int(mi or 0)), float(v)))
             except ValueError:
                 pass
+    return out
+
+
+TEXT_READING = re.compile(
+    r"Water\s+level\s+on\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}):(\d{2})\s*(AM|PM)?\s*=\s*(-?\d+(?:\.\d+)?)\s*m", re.I)
+ZERO_GAUGE = re.compile(r"Zero\s+gauge(?:\s+height)?[^=]{0,60}=\s*(-?\d+(?:\.\d+)?)\s*m", re.I)
+
+
+def extract_text_reading(soup):
+    """MRC station pages print the latest reading as a sentence:
+    'Water level on 2026-12-07 at 07:00 AM = 3.12 m' (metres above the gauge zero)."""
+    text = soup.get_text(" ", strip=True)
+    out = []
+    for ds, h, mi, ap, v in TEXT_READING.findall(text):
+        h = int(h)
+        if ap.upper() == "PM" and h < 12:
+            h += 12
+        if ap.upper() == "AM" and h == 12:
+            h = 0
+        y, mo, d = (int(x) for x in ds.split("-"))
+        out.append((datetime(y, mo, d, h, int(mi)), float(v)))
+    return out
+
+
+def find_zero_gauge(soup):
+    """Zero-gauge height above MSL as printed on the page, or None."""
+    m = ZERO_GAUGE.search(soup.get_text(" ", strip=True))
+    return float(m.group(1)) if m else None
+
+
+def script_diagnostics(soup):
+    """Short log of what the page's scripts contain, to help write a parser for chart-only pages."""
+    lines = []
+    for i, sc in enumerate(soup.find_all("script")):
+        t = sc.string or sc.get_text() or ""
+        src = sc.get("src")
+        if src:
+            lines.append(f"  script[{i}] src={src}")
+        elif len(t) > 200 and re.search(r"data|series|chart|Date|visualization|ajax|getJSON|fetch", t, re.I):
+            urls = sorted(set(re.findall(r"[\w./-]+\.(?:php|json|csv)[^\s'\"]*", t)))[:6]
+            lines.append(f"  script[{i}] {len(t)} chars; urls={urls}; starts: {' '.join(t[:240].split())}")
+    return lines
+
+
+def _find_pairs(obj):
+    """Depth-first search of parsed JSON for the first list of [timestamp, value] pairs."""
+    if isinstance(obj, list):
+        pairs = [x for x in obj if isinstance(x, (list, tuple)) and len(x) >= 2
+                 and isinstance(x[0], (int, float)) and (x[1] is None or isinstance(x[1], (int, float)))]
+        if len(pairs) >= 1 and len(pairs) >= 0.8 * len(obj):
+            return pairs
+        for x in obj:
+            r = _find_pairs(x)
+            if r:
+                return r
+    elif isinstance(obj, dict):
+        for k in ("data", "series", "values", "points"):
+            if k in obj:
+                r = _find_pairs(obj[k])
+                if r:
+                    return r
+        for v in obj.values():
+            r = _find_pairs(v)
+            if r:
+                return r
+    return None
+
+
+def extract_highcharts_json(payload, tz_name="Asia/Phnom_Penh", unit="ms"):
+    """Highcharts series: [[x, y], ...] where x is Unix time in milliseconds (UTC).
+    Returned datetimes are local (naive) time in tz_name, matching the other gauges."""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(tz_name)
+    out = []
+    for x, y in _find_pairs(payload) or []:
+        if y is None:
+            continue
+        secs = x / 1000.0 if unit == "ms" else float(x)  # fixed unit: pre-1973 ms values are small numbers
+        out.append((datetime.fromtimestamp(secs, timezone.utc).astimezone(tz).replace(tzinfo=None), float(y)))
     return out
 
 
@@ -127,19 +219,43 @@ def fetch(url, retries=3):
 
 
 def load_readings():
+    """Stored daily values, keyed (YYYY-MM-DD, station). Tolerates the older timestamped format."""
     if not READINGS.exists():
         return {}
+    store = {}
     with READINGS.open(newline="") as f:
-        return {(r["datetime"], r["station"]): r for r in csv.DictReader(f)}
+        for r in csv.DictReader(f):
+            day = (r.get("date") or r.get("datetime") or "")[:10]
+            if day and r.get("station") and r.get("raw_level_m"):
+                store[(day, r["station"])] = {"date": day, "station": r["station"], "raw_level_m": r["raw_level_m"]}
+    return store
 
 
 def save_readings(store):
     DATA.mkdir(parents=True, exist_ok=True)
-    rows = sorted(store.values(), key=lambda r: (r["datetime"], r["station"]))
+    rows = sorted(store.values(), key=lambda r: (r["date"], r["station"]))
     with READINGS.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
+
+
+def daily_means(rows):
+    """[(datetime, level)] -> {'YYYY-MM-DD': mean level} (local calendar day)."""
+    acc = {}
+    for dt, v in rows:
+        acc.setdefault(dt.strftime("%Y-%m-%d"), []).append(v)
+    return {d: sum(v) / len(v) for d, v in acc.items()}
+
+
+def store_daily(store, code, rows):
+    """Merge readings into the store as daily means; returns (days_stored, new_days). Later data wins."""
+    new = 0
+    for day, v in daily_means(rows).items():
+        if (day, code) not in store:
+            new += 1
+        store[(day, code)] = {"date": day, "station": code, "raw_level_m": f"{v:.3f}"}
+    return len(daily_means(rows)), new
 
 
 def main():
@@ -154,32 +270,51 @@ def main():
     status = {}
 
     if not args.no_fetch:
+        horizon = datetime.now() + timedelta(days=1)
         for code, st in cfg["stations"].items():
-            try:
-                html = fetch(st["url"])
-            except RuntimeError as e:
-                print(f"[{code}] {e}", file=sys.stderr)
-                status[code] = {"ok": False, "error": str(e)}
-                continue
-            if args.save_html:
-                (ROOT / "scraper" / "debug").mkdir(exist_ok=True)
-                (ROOT / "scraper" / "debug" / f"{code}.html").write_text(html)
-            soup = BeautifulSoup(html, "lxml")
-            rows = extract_table_rows(soup, cfg["date_dayfirst"]) or extract_script_rows(soup)
-            horizon = datetime.now() + timedelta(days=1)
-            rows = [(d, v) for d, v in rows if lo <= v <= hi and datetime(1900, 1, 1) < d < horizon]
-            new = 0
-            for dt, v in rows:
-                key = (dt.strftime("%Y-%m-%d %H:%M"), code)
-                if key not in store:
-                    new += 1
-                store[key] = {"datetime": key[0], "station": code, "raw_level_m": f"{v:.3f}",
-                              "source_url": st["url"], "fetched_at": now}
-            note = find_datum_note(soup)
-            print(f"[{code}] {st['name']}: parsed {len(rows)} readings, {new} new. Datum text: {note}")
-            status[code] = {"ok": bool(rows), "parsed": len(rows), "new": new, "datum_text": note}
+            rows, used, soup, errors = [], None, None, []
+            # 1) the time-series API (full history); 2) the station web page (latest reading)
+            if st.get("api_url"):
+                try:
+                    text = fetch(st["api_url"])
+                    rows = extract_highcharts_json(json.loads(text), cfg["timezone"], cfg.get("api_timestamp_unit", "ms"))
+                    used = "api"
+                    if not rows:
+                        errors.append("API returned no [timestamp, value] pairs")
+                except (RuntimeError, ValueError) as e:
+                    errors.append(f"API: {e}")
             if not rows:
-                print(f"[{code}] WARNING: nothing parsed - rerun with --save-html and adjust the parser.", file=sys.stderr)
+                try:
+                    html = fetch(st["url"])
+                    if args.save_html:
+                        (ROOT / "scraper" / "debug").mkdir(exist_ok=True)
+                        (ROOT / "scraper" / "debug" / f"{code}.html").write_text(html)
+                    soup = BeautifulSoup(html, "lxml")
+                    rows = (extract_text_reading(soup) or extract_table_rows(soup, cfg["date_dayfirst"])
+                            or extract_script_rows(soup, True))
+                    used = "page"
+                    zg = find_zero_gauge(soup)
+                    if zg is not None and abs(zg - st["zero_gauge_above_msl_m"]) > 1e-6:
+                        print(f"[{code}] WARNING: page says zero gauge = {zg} m MSL but config.json has "
+                              f"{st['zero_gauge_above_msl_m']}. Update config.json.", file=sys.stderr)
+                except RuntimeError as e:
+                    errors.append(f"page: {e}")
+            rows = [(d, v) for d, v in rows if lo <= v <= hi and datetime(1900, 1, 1) < d < horizon]
+            for e in errors:
+                print(f"[{code}] {e}", file=sys.stderr)
+            if not rows:
+                status[code] = {"ok": False, "error": "; ".join(errors) or "nothing parsed"}
+                print(f"[{code}] WARNING: no readings from API or page.", file=sys.stderr)
+                if soup is not None:
+                    print(f"[{code}] page diagnostics:")
+                    for line in script_diagnostics(soup)[:12]:
+                        print(line)
+                continue
+            days, new = store_daily(store, code, rows)
+            first, last = min(r[0] for r in rows), max(r[0] for r in rows)
+            print(f"[{code}] {st['name']}: {len(rows)} readings via {used} -> {days} days "
+                  f"({first:%Y-%m-%d} to {last:%Y-%m-%d}), {new} new")
+            status[code] = {"ok": True, "source": used, "days": days, "new": new, "last": f"{last:%Y-%m-%d %H:%M}"}
         save_readings(store)
 
     compute.build(cfg, store_path=READINGS, out_dir=DATA, scrape_status=status, generated_at=now)
