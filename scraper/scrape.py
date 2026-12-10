@@ -204,17 +204,33 @@ def find_datum_note(soup):
     return hits[:3]
 
 
-def fetch(url, retries=3):
+API_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-GB,en;q=0.9",
+    "Origin": "https://portal.mrcmekong.org",
+    "Referer": "https://portal.mrcmekong.org/",
+}
+
+
+def fetch(url, retries=3, api=False):
+    """GET a URL. API calls send browser-like headers (Origin/Referer of the MRC portal).
+    Errors include the HTTP status and the start of the response body."""
     verify = os.environ.get("MRC_VERIFY_SSL", "1") != "0"
+    headers = API_HEADERS if api else UA
     last = None
     for i in range(retries):
         try:
-            r = requests.get(url, headers=UA, timeout=40, verify=verify)
-            r.raise_for_status()
-            return r.text
+            r = requests.get(url, headers=headers, timeout=90 if api else 40, verify=verify)
+            if r.status_code >= 400:
+                last = f"HTTP {r.status_code} {r.reason}; body starts: {r.text[:200]!r}"
+                if r.status_code in (400, 401, 403, 404):
+                    break  # retrying will not help
+            else:
+                return r.text
         except requests.RequestException as e:
-            last = e
-            time.sleep(3 * (i + 1))
+            last = repr(e)
+        time.sleep(3 * (i + 1))
     raise RuntimeError(f"fetch failed for {url}: {last}")
 
 
@@ -276,7 +292,7 @@ def main():
             # 1) the time-series API (full history); 2) the station web page (latest reading)
             if st.get("api_url"):
                 try:
-                    text = fetch(st["api_url"])
+                    text = fetch(st["api_url"], api=True)
                     rows = extract_highcharts_json(json.loads(text), cfg["timezone"], cfg.get("api_timestamp_unit", "ms"))
                     used = "api"
                     if not rows:
