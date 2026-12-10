@@ -9,25 +9,28 @@
       "name": "Phnom Penh Port",
       "url": "https://ffw.mrcmekong.org/stations.php?StCode=PPP&StName=Phnom%20Penh%20Port",
       "zero_gauge_above_msl_m": 0.0,
-      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/5331c10350934ef69d3006bb9a0706b4"
+      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/5331c10350934ef69d3006bb9a0706b4",
+      "api_start": "1960-01-01"
     },
     "PK": {
       "name": "Prek Kdam",
       "url": "https://ffw.mrcmekong.org/stations.php?StCode=PRE&StName=Prek%20Kdam%20(Tonle%20Sap)",
       "zero_gauge_above_msl_m": 0.08,
-      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/297249cc81744364b85d22410156c8c2"
+      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/297249cc81744364b85d22410156c8c2",
+      "api_start": "1960-01-01"
     },
     "KL": {
       "name": "Kompong Luong",
       "url": "https://www.dhrw-cam.org/stations.php?StCode=020106&StName=Kampong%20Loung",
       "zero_gauge_above_msl_m": 0.64,
-      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd"
+      "api_url": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd",
+      "api_start": "1923-04-01"
     }
   },
   "msl_to_hatien_m": 0.0,
   "msl_to_hatien_verified": true,
   "reference_datum": "MSL",
   "api_timestamp_unit": "ms",
-  "api_query": "",
+  "api_query": "sd={start}&ed={end}",
   "api_start": "1900-01-01"
 }

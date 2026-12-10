@@ -78,3 +78,17 @@ def test_api_sends_chart_key(monkeypatch):
     monkeypatch.setattr(scrape.requests, "get", lambda url, headers=None, **k: seen.update(headers) or R())
     scrape.fetch("https://x", api=True)
     assert seen["x-mrc-data-portal-chart-key"] == "abc" and seen["Origin"] == "https://portal.mrcmekong.org"
+
+
+def test_api_url_has_sd_ed(monkeypatch):
+    import json as _json
+    seen = []
+    monkeypatch.setattr(scrape, "fetch", lambda url, retries=3, api=False: seen.append(url) or _json.dumps({"series": [{"data": [[1796601600000, 6.1]]}]}))
+    monkeypatch.setattr(scrape, "save_readings", lambda store: None)
+    monkeypatch.setattr(scrape, "load_readings", lambda: {})
+    monkeypatch.setattr(scrape.compute, "build", lambda *a, **k: None)
+    monkeypatch.setattr(scrape.sys, "argv", ["scrape.py"])
+    scrape.main()
+    kl = [u for u in seen if u.endswith("8b3832b237fe4971b5d1abaafe26d0dd") or "8b3832b2" in u][0]
+    assert "?sd=1923-04-01T00:00:00.000Z&ed=" in kl and kl.endswith("T00:00:00.000Z")
+    assert any("5331c103" in u and "sd=1960-01-01T00:00:00.000Z" in u for u in seen)

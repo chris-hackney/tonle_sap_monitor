@@ -304,9 +304,11 @@ def main():
                 try:
                     url = st["api_url"]
                     q = cfg.get("api_query", "")
-                    if q:  # e.g. "from={start}&to={end}" once the API's parameter names are known
-                        start = cfg.get("api_start", "1900-01-01")
-                        end = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%d")
+                    if q:  # e.g. "sd={start}&ed={end}": ISO timestamps, start of record to today
+                        start = st.get("api_start") or cfg.get("api_start", "1900-01-01")
+                        if len(start) == 10:
+                            start += "T00:00:00.000Z"
+                        end = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00.000Z")
                         url += ("&" if "?" in url else "?") + q.format(start=start, end=end)
                     text = fetch(url, api=True)
                     rows = extract_highcharts_json(json.loads(text), cfg["timezone"], cfg.get("api_timestamp_unit", "ms"))
