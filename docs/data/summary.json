@@ -1,0 +1,75 @@
+{
+ "generated_at": "2026-12-10T10:21:38Z",
+ "empty": true,
+ "datum": "MSL",
+ "reference_datum": "MSL",
+ "stations": {
+  "PP": {
+   "name": "Phnom Penh Port",
+   "zero_gauge_above_msl_m": 0.0,
+   "offset_to_hatien_m": 0.0
+  },
+  "PK": {
+   "name": "Prek Kdam",
+   "zero_gauge_above_msl_m": 0.08,
+   "offset_to_hatien_m": 0.08
+  },
+  "KL": {
+   "name": "Kompong Luong",
+   "zero_gauge_above_msl_m": 0.64,
+   "offset_to_hatien_m": 0.64
+  }
+ },
+ "msl_to_hatien_m": 0.0,
+ "msl_to_hatien_verified": true,
+ "scrape_status": {
+  "PP": {
+   "ok": true,
+   "source": "page",
+   "days": 1,
+   "new": 1,
+   "last": "2026-12-07 07:00"
+  },
+  "PK": {
+   "ok": true,
+   "source": "page",
+   "days": 1,
+   "new": 1,
+   "last": "2026-12-07 07:00"
+  },
+  "KL": {
+   "ok": false,
+   "error": "API: fetch failed for https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd: 400 Client Error:  for url: https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd"
+  }
+ },
+ "first_date": "2026-12-07",
+ "last_date": "2026-12-07",
+ "n_days": 1,
+ "n_days_complete": 0,
+ "latest": null,
+ "change_7d_m3s": null,
+ "current_run": null,
+ "trends": [],
+ "reversals": [],
+ "annual": [],
+ "seasonal": {
+  "doy": [],
+  "q_p50": [],
+  "q_p10": [],
+  "q_p90": [],
+  "kl_p50": [],
+  "kl_p10": [],
+  "kl_p90": [],
+  "n_years": []
+ },
+ "reversal_timing": [],
+ "long_term": {
+  "years_used": [],
+  "inflow_km3_per_yr": null,
+  "outflow_km3_per_yr": null,
+  "peak_inflow_m3s_per_yr": null,
+  "to_in_days_per_yr": null,
+  "to_out_days_per_yr": null,
+  "season_days_per_yr": null
+ }
+}
