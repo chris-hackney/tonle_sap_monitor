@@ -63,3 +63,18 @@ def test_pre_1973_ms_timestamps():
     # 1960-01-01 and 1970-06-01 and 1969-12-31 as ms: small/negative numbers must not be read as seconds
     r = scrape.extract_highcharts_json([[-315619200000, 6.0], [13046400000, 5.0], [-86400000, 4.0]])
     assert [(d.year, d.month) for d, _ in r] == [(1960, 1), (1970, 6), (1969, 12)]
+
+
+def test_xy_point_objects():
+    ms = 1796601600000
+    r = scrape.extract_highcharts_json({"series": [{"data": [{"x": ms, "y": 6.1}, {"x": ms + 86400000, "y": None}]}]})
+    assert len(r) == 1 and r[0][1] == 6.1
+
+def test_api_sends_chart_key(monkeypatch):
+    seen = {}
+    class R:
+        status_code = 200; reason = "OK"; text = "{}"
+    monkeypatch.setenv("MRC_CHART_KEY", "abc")
+    monkeypatch.setattr(scrape.requests, "get", lambda url, headers=None, **k: seen.update(headers) or R())
+    scrape.fetch("https://x", api=True)
+    assert seen["x-mrc-data-portal-chart-key"] == "abc" and seen["Origin"] == "https://portal.mrcmekong.org"

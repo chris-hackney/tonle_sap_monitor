@@ -27,5 +27,7 @@
   "msl_to_hatien_m": 0.0,
   "msl_to_hatien_verified": true,
   "reference_datum": "MSL",
-  "api_timestamp_unit": "ms"
+  "api_timestamp_unit": "ms",
+  "api_query": "",
+  "api_start": "1900-01-01"
 }

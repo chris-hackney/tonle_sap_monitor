@@ -161,8 +161,12 @@ def script_diagnostics(soup):
 
 
 def _find_pairs(obj):
-    """Depth-first search of parsed JSON for the first list of [timestamp, value] pairs."""
+    """Depth-first search of parsed JSON for the first list of [timestamp, value] pairs
+    (or {"x": ts, "y": value} point objects)."""
     if isinstance(obj, list):
+        pts = [x for x in obj if isinstance(x, dict) and isinstance(x.get("x"), (int, float)) and "y" in x]
+        if pts and len(pts) >= 0.8 * len(obj):
+            return [[p["x"], p["y"]] for p in pts if p["y"] is None or isinstance(p["y"], (int, float))]
         pairs = [x for x in obj if isinstance(x, (list, tuple)) and len(x) >= 2
                  and isinstance(x[0], (int, float)) and (x[1] is None or isinstance(x[1], (int, float)))]
         if len(pairs) >= 1 and len(pairs) >= 0.8 * len(obj):
@@ -217,7 +221,13 @@ def fetch(url, retries=3, api=False):
     """GET a URL. API calls send browser-like headers (Origin/Referer of the MRC portal).
     Errors include the HTTP status and the start of the response body."""
     verify = os.environ.get("MRC_VERIFY_SSL", "1") != "0"
-    headers = API_HEADERS if api else UA
+    headers = dict(API_HEADERS) if api else UA
+    if api:
+        key = os.environ.get("MRC_CHART_KEY", "").strip()
+        if key:
+            headers["x-mrc-data-portal-chart-key"] = key
+        else:
+            print("WARNING: MRC_CHART_KEY is not set; the MRC time-series API rejects requests without it.", file=sys.stderr)
     last = None
     for i in range(retries):
         try:
@@ -292,7 +302,13 @@ def main():
             # 1) the time-series API (full history); 2) the station web page (latest reading)
             if st.get("api_url"):
                 try:
-                    text = fetch(st["api_url"], api=True)
+                    url = st["api_url"]
+                    q = cfg.get("api_query", "")
+                    if q:  # e.g. "from={start}&to={end}" once the API's parameter names are known
+                        start = cfg.get("api_start", "1900-01-01")
+                        end = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%d")
+                        url += ("&" if "?" in url else "?") + q.format(start=start, end=end)
+                    text = fetch(url, api=True)
                     rows = extract_highcharts_json(json.loads(text), cfg["timezone"], cfg.get("api_timestamp_unit", "ms"))
                     used = "api"
                     if not rows:
