@@ -2,7 +2,7 @@
 
 A static GitHub Pages site showing the direction, magnitude and timing of flow between the Mekong
 (Phnom Penh) and Tonle Sap Lake. A scheduled GitHub Action scrapes three gauges, puts them on the
-Ha Tien datum, applies the slide-3 equations and commits fresh CSV/JSON that the site reads.
+Ha Tien datum, applies the Kummu et al. (2013) equations and commits fresh CSV/JSON that the site reads.
 
 | Gauge | Operator | Code |
 |---|---|---|
