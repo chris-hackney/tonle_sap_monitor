@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T12:00:02Z",
+ "generated_at": "2026-12-10T12:45:41Z",
  "empty": true,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -39,7 +39,7 @@
   },
   "KL": {
    "ok": false,
-   "error": "API: fetch failed for https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd: HTTP 400 ; body starts: '{\"timestamp\":\"2026-12-10T12:00:08.046+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd\"}'"
+   "error": "API: fetch failed for https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd: HTTP 400 ; body starts: '{\"timestamp\":\"2026-12-10T12:45:45.915+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/v1/ts/highcharts/8b3832b237fe4971b5d1abaafe26d0dd\"}'"
   }
  },
  "first_date": "2026-12-07",
