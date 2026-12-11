@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T11:26:25Z",
+ "generated_at": "2026-12-11T11:37:38Z",
  "empty": false,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -3866,6 +3866,7 @@
    "to_in_doy": 137,
    "to_out": "2000-08-12",
    "to_out_doy": 224,
+   "ongoing": false,
    "inflow_season_days": 87
   },
   {
@@ -3874,6 +3875,7 @@
    "to_in_doy": 141,
    "to_out": "2001-09-10",
    "to_out_doy": 253,
+   "ongoing": false,
    "inflow_season_days": 112
   },
   {
@@ -3882,23 +3884,26 @@
    "to_in_doy": 146,
    "to_out": "2002-09-19",
    "to_out_doy": 262,
+   "ongoing": false,
    "inflow_season_days": 116
   },
   {
    "year": 2003,
-   "to_in": "2003-05-31",
-   "to_in_doy": 151,
-   "to_out": "2003-06-18",
-   "to_out_doy": 169,
-   "inflow_season_days": 18
+   "to_in": "2003-06-23",
+   "to_in_doy": 174,
+   "to_out": "2003-10-01",
+   "to_out_doy": 274,
+   "ongoing": false,
+   "inflow_season_days": 100
   },
   {
    "year": 2004,
-   "to_in": "2004-05-30",
-   "to_in_doy": 150,
-   "to_out": "2004-07-08",
-   "to_out_doy": 189,
-   "inflow_season_days": 39
+   "to_in": "2004-07-20",
+   "to_in_doy": 201,
+   "to_out": "2004-09-28",
+   "to_out_doy": 271,
+   "ongoing": false,
+   "inflow_season_days": 70
   },
   {
    "year": 2005,
@@ -3906,6 +3911,7 @@
    "to_in_doy": 171,
    "to_out": "2005-09-29",
    "to_out_doy": 272,
+   "ongoing": false,
    "inflow_season_days": 101
   },
   {
@@ -3914,15 +3920,17 @@
    "to_in_doy": 152,
    "to_out": "2006-09-08",
    "to_out_doy": 251,
+   "ongoing": false,
    "inflow_season_days": 99
   },
   {
    "year": 2007,
-   "to_in": "2007-05-16",
-   "to_in_doy": 136,
-   "to_out": "2007-05-21",
-   "to_out_doy": 141,
-   "inflow_season_days": 5
+   "to_in": "2007-08-03",
+   "to_in_doy": 215,
+   "to_out": "2007-10-03",
+   "to_out_doy": 276,
+   "ongoing": false,
+   "inflow_season_days": 61
   },
   {
    "year": 2008,
@@ -3930,6 +3938,7 @@
    "to_in_doy": 135,
    "to_out": "2008-09-02",
    "to_out_doy": 245,
+   "ongoing": false,
    "inflow_season_days": 110
   },
   {
@@ -3938,15 +3947,17 @@
    "to_in_doy": 145,
    "to_out": "2009-08-26",
    "to_out_doy": 238,
+   "ongoing": false,
    "inflow_season_days": 93
   },
   {
    "year": 2010,
-   "to_in": "2010-06-15",
-   "to_in_doy": 166,
-   "to_out": "2010-06-29",
-   "to_out_doy": 180,
-   "inflow_season_days": 14
+   "to_in": "2010-07-02",
+   "to_in_doy": 183,
+   "to_out": "2010-09-29",
+   "to_out_doy": 272,
+   "ongoing": false,
+   "inflow_season_days": 89
   },
   {
    "year": 2011,
@@ -3954,6 +3965,7 @@
    "to_in_doy": 139,
    "to_out": "2011-09-29",
    "to_out_doy": 272,
+   "ongoing": false,
    "inflow_season_days": 133
   },
   {
@@ -3962,6 +3974,7 @@
    "to_in_doy": 144,
    "to_out": "2012-07-25",
    "to_out_doy": 206,
+   "ongoing": false,
    "inflow_season_days": 62
   },
   {
@@ -3970,6 +3983,7 @@
    "to_in_doy": 147,
    "to_out": "2013-09-06",
    "to_out_doy": 249,
+   "ongoing": false,
    "inflow_season_days": 102
   },
   {
@@ -3978,15 +3992,17 @@
    "to_in_doy": 164,
    "to_out": "2014-08-22",
    "to_out_doy": 234,
+   "ongoing": false,
    "inflow_season_days": 70
   },
   {
    "year": 2015,
-   "to_in": "2015-03-24",
-   "to_in_doy": 83,
-   "to_out": "2015-05-02",
-   "to_out_doy": 122,
-   "inflow_season_days": 39
+   "to_in": "2015-07-13",
+   "to_in_doy": 194,
+   "to_out": "2015-08-24",
+   "to_out_doy": 236,
+   "ongoing": false,
+   "inflow_season_days": 42
   },
   {
    "year": 2016,
@@ -3994,63 +4010,71 @@
    "to_in_doy": 147,
    "to_out": "2016-07-29",
    "to_out_doy": 210,
+   "ongoing": false,
    "inflow_season_days": 63
   },
   {
    "year": 2017,
-   "to_in": "2017-05-25",
-   "to_in_doy": 145,
-   "to_out": "2017-07-01",
-   "to_out_doy": 182,
-   "inflow_season_days": 37
+   "to_in": "2017-07-10",
+   "to_in_doy": 191,
+   "to_out": "2017-08-22",
+   "to_out_doy": 234,
+   "ongoing": false,
+   "inflow_season_days": 43
   },
   {
    "year": 2018,
-   "to_in": "2018-06-05",
-   "to_in_doy": 156,
-   "to_out": "2018-06-27",
-   "to_out_doy": 178,
-   "inflow_season_days": 22
+   "to_in": "2018-07-01",
+   "to_in_doy": 182,
+   "to_out": "2018-09-10",
+   "to_out_doy": 253,
+   "ongoing": false,
+   "inflow_season_days": 71
   },
   {
    "year": 2019,
-   "to_in": "2019-06-08",
-   "to_in_doy": 159,
-   "to_out": "2019-06-17",
-   "to_out_doy": 168,
-   "inflow_season_days": 9
+   "to_in": "2019-07-31",
+   "to_in_doy": 212,
+   "to_out": "2019-09-28",
+   "to_out_doy": 271,
+   "ongoing": false,
+   "inflow_season_days": 59
   },
   {
    "year": 2020,
-   "to_in": "2020-04-29",
-   "to_in_doy": 119,
-   "to_out": "2020-05-02",
-   "to_out_doy": 122,
-   "inflow_season_days": 3
+   "to_in": "2020-06-24",
+   "to_in_doy": 175,
+   "to_out": "2020-09-08",
+   "to_out_doy": 251,
+   "ongoing": false,
+   "inflow_season_days": 76
   },
   {
    "year": 2021,
-   "to_in": "2021-05-29",
-   "to_in_doy": 149,
-   "to_out": "2021-06-01",
-   "to_out_doy": 152,
-   "inflow_season_days": 3
+   "to_in": "2021-07-14",
+   "to_in_doy": 195,
+   "to_out": "2021-08-15",
+   "to_out_doy": 227,
+   "ongoing": false,
+   "inflow_season_days": 32
   },
   {
    "year": 2022,
-   "to_in": "2022-05-29",
-   "to_in_doy": 149,
-   "to_out": "2022-06-08",
-   "to_out_doy": 159,
-   "inflow_season_days": 10
+   "to_in": "2022-08-10",
+   "to_in_doy": 222,
+   "to_out": "2022-08-30",
+   "to_out_doy": 242,
+   "ongoing": false,
+   "inflow_season_days": 20
   },
   {
    "year": 2023,
-   "to_in": "2023-07-06",
-   "to_in_doy": 187,
-   "to_out": "2023-07-14",
-   "to_out_doy": 195,
-   "inflow_season_days": 8
+   "to_in": "2023-07-18",
+   "to_in_doy": 199,
+   "to_out": "2023-08-26",
+   "to_out_doy": 238,
+   "ongoing": false,
+   "inflow_season_days": 39
   },
   {
    "year": 2024,
@@ -4058,6 +4082,7 @@
    "to_in_doy": 178,
    "to_out": "2024-08-18",
    "to_out_doy": 230,
+   "ongoing": false,
    "inflow_season_days": 52
   },
   {
@@ -4066,15 +4091,17 @@
    "to_in_doy": 148,
    "to_out": "2025-08-14",
    "to_out_doy": 226,
+   "ongoing": false,
    "inflow_season_days": 78
   },
   {
    "year": 2026,
-   "to_in": "2026-07-10",
-   "to_in_doy": 191,
-   "to_out": "2026-07-27",
-   "to_out_doy": 208,
-   "inflow_season_days": 17
+   "to_in": "2026-07-30",
+   "to_in_doy": 211,
+   "to_out": "2026-09-24",
+   "to_out_doy": 267,
+   "ongoing": false,
+   "inflow_season_days": 56
   }
  ],
  "long_term": {
@@ -4122,18 +4149,18 @@
    "n": 26
   },
   "to_in_days_per_yr": {
-   "slope": 0.718,
-   "r2": 0.075,
+   "slope": 1.595,
+   "r2": 0.21,
    "n": 27
   },
   "to_out_days_per_yr": {
-   "slope": -2.037,
-   "r2": 0.132,
+   "slope": -0.814,
+   "r2": 0.102,
    "n": 27
   },
   "season_days_per_yr": {
-   "slope": -2.755,
-   "r2": 0.268,
+   "slope": -2.41,
+   "r2": 0.455,
    "n": 27
   }
  }
