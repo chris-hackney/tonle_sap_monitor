@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tonle Sap River flow monitor</title>
+<meta name="description" content="Direction, magnitude and timing of flow between the Mekong and Tonle Sap Lake, estimated from water level time series on the Mekong River Commission Data Portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="site-name">Tonle Sap River flow monitor</p>
+      <a class="logo-plate" href="https://www.ncl.ac.uk/" aria-label="Newcastle University">
+        <img src="assets/newcastle-logo.svg" alt="Newcastle University"
+             onerror="if(!this.dataset.t){this.dataset.t=1;this.src='assets/newcastle-logo.png'}else{this.parentNode.hidden=true}">
+      </a>
+    </div>
+    <h1 id="headline">Loading the latest gauge readings…</h1>
+    <p class="sub" id="subline"></p>
+
+    <figure class="reach" aria-label="Schematic of the Tonle Sap River between the Mekong at Phnom Penh and Tonle Sap Lake">
+      <svg id="reach" viewBox="0 0 960 230" role="img" aria-labelledby="reach-title">
+        <title id="reach-title">River reach schematic</title>
+        <defs>
+          <marker id="head-in" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--silt)"/></marker>
+          <marker id="head-out" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lake)"/></marker>
+        </defs>
+        <path id="river" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="river-line"/>
+        <path id="flow" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="flow-line"/>
+        <g id="nodes"></g>
+      </svg>
+      <figcaption><span class="datum-name">Levels relative to mean sea level (MSL)</span>. Distances between gauges are not to scale.</figcaption>
+    </figure>
+
+    <dl class="facts" id="facts"></dl>
+  </div>
+</header>
+
+<section class="about">
+  <div class="wrap about-grid">
+    <div>
+      <h2>A river that runs both ways</h2>
+      <p>The Tonle Sap is the largest freshwater lake in South-East Asia, and its river changes direction twice a year. From June, rising Mekong flood waters push up the Tonle Sap River and fill the lake. From about October the Mekong falls, and the lake drains back to it through the dry season.</p>
+      <p>The timing of those two reversals sets how long the lake is filling, and so how much water, sediment and fish habitat it receives. This page tracks them from the gauge record.</p>
+    </div>
+    <figure class="photo">
+      <img id="photo2" src="assets/lake-village.jpg" alt="Houses and boats in a floating village on the Tonle Sap lake"
+           onerror="if(!this.dataset.t){this.dataset.t=1;this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg?width=1000'}else{this.closest('.photo').hidden=true}">
+      <figcaption>Floating village on the Tonle Sap. Photo: Jorge Láscar, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Cropped.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+
+  <section aria-labelledby="h-flow">
+    <div class="sec-head">
+      <h2 id="h-flow">Discharge into and out of the lake</h2>
+      <div class="range" role="group" aria-label="Time range">
+        <button data-days="30">30 days</button>
+        <button data-days="90">90 days</button>
+        <button data-days="365" class="on">1 year</button>
+        <button data-days="0" id="allBtn">All data</button>
+      </div>
+    </div>
+    <p class="note">Positive values flow into the lake (silt-coloured); negative values flow out of it (lake-coloured). Modelled from the three gauges, in m³/s.</p>
+    <p class="note small" id="flowNote"></p>
+    <div class="chart tall"><canvas id="flowChart"></canvas></div>
+  </section>
+
+  <section aria-labelledby="h-lev">
+    <h2 id="h-lev">Water levels at the three gauges</h2>
+    <p class="note">When Phnom Penh stands above Kompong Luong, water runs into the lake. When it drops below, the lake drains back to the Mekong.</p>
+    <div class="chart"><canvas id="levelChart"></canvas></div>
+  </section>
+
+  <section aria-labelledby="h-trend">
+    <h2 id="h-trend">Trends in direction</h2>
+    <div class="two">
+      <div>
+        <h3>Recent movement</h3>
+        <table class="plain" id="trendTable"><tbody></tbody></table>
+      </div>
+      <div>
+        <h3>Reversal dates</h3>
+        <p class="note small">A reversal is counted when a new direction holds for at least three days.</p>
+        <table class="plain" id="revTable"><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-season" id="seasonSec" hidden>
+    <h2 id="h-season">Seasonal pattern and long-term change</h2>
+    <p class="note" id="seasonNote"></p>
+    <h3>A typical year, and this year against it</h3>
+    <p class="note small">The band covers the middle 80% of days (10th to 90th percentile) for each date across all years on record, with the median line inside it.</p>
+    <div class="chart"><canvas id="seasonChart"></canvas></div>
+
+    <h3 id="h-bars">When the lake fills: start, end and length of the inflow season</h3>
+    <p class="note" id="barsSummary"></p>
+    <div class="chart bars"><canvas id="barsChart"></canvas></div>
+    <ul class="legend" id="barsLegend">
+      <li><i class="sw sw-bar"></i>Longest unbroken spell of inflow into the lake</li>
+      <li><i class="sw sw-open"></i>Season still under way (to latest data)</li>
+      <li><i class="sw sw-nino"></i>El Niño during the flood season (darker = stronger)</li>
+      <li><i class="sw sw-trend"></i>Straight-line trend of start and end dates</li>
+    </ul>
+    <p class="note small">A year is marked El Niño when NOAA’s Oceanic Niño Index (ERSST v6) was at or above +0.5 °C, as part of an episode of five or more overlapping seasons, in at least three of the six seasons from May–July to October–December. Shading reflects the highest value in that window. The 2026 value is provisional and still rising. Source: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/">NOAA Climate Prediction Center</a>.</p>
+
+    <h3>Water moved each year</h3>
+    <p class="note small">Complete years only (330+ days of data).</p>
+    <div class="chart short"><canvas id="annualChart"></canvas></div>
+
+    <h3>Linear change over the record</h3>
+    <div class="scroll"><table class="grid" id="ltTable"><thead></thead><tbody></tbody></table></div>
+    <p class="note small">Straight-line fits to yearly values. They describe the record, not a forecast, and are only as good as the gauge record and the datum behind them. A low r² means the line explains little of the year-to-year scatter.</p>
+  </section>
+
+  <section aria-labelledby="h-year">
+    <h2 id="h-year">Yearly totals</h2>
+    <p class="note">Volumes add up daily discharge on days with all three gauges reporting, so years with gaps understate the totals.</p>
+    <div class="scroll"><table class="grid" id="yearTable"><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-method" class="method">
+    <h2 id="h-method">How the numbers are made</h2>
+    <p>Water levels for Phnom Penh Port, Prek Kdam and Kompong Luong are time series from the <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>, fetched automatically several times a day. Each gauge reads height above its own zero, so each reading is first raised by that zero’s height above mean sea level (Phnom Penh Port 0 m, Prek Kdam 0.08 m, Kompong Luong 0.64 m). That puts all three on one reference, <span class="datum-short">MSL</span>, and daily means are taken.</p>
+    <p class="eq">F = WL<sub>PK</sub><sup>1.2</sup> × |WL<sub>PP</sub> − WL<sub>KL</sub>|<sup>0.5</sup></p>
+    <p class="eq">Q<sub>in</sub> = −15.0467 F² + 859.839 F − 782.264 <span>(r² = 0.95)</span></p>
+    <p class="eq">Q<sub>out</sub> = 8.784 F² + 434.465 F + 167.151 <span>(r² = 0.98)</span></p>
+    <p>Based on Kummu et al. (2013), updated to 2026. Flow is inflow when the Phnom Penh level is above Kompong Luong and outflow when it is below. The fitted equations were developed on the Ha Tien datum; a constant offset between datums leaves the level difference unchanged but slightly alters the WL<sub>PK</sub> term. The inflow polynomial is negative for very small F, so it is set to zero there. When the two levels differ by less than the slack threshold (set in <code>config.json</code>), flow is shown as slack. These are modelled values, not direct discharge measurements.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p id="stamp"></p>
+  <p>Data: <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>. Flow model after Kummu et al. (2013). El Niño data: NOAA Climate Prediction Center.</p>
+  <p>Photos: Jorge Láscar via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (<a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg">header</a>, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">lake village</a>); cropped, header darkened.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

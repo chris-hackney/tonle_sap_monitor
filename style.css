@@ -1,0 +1,112 @@
+:root{
+  --ink:#12262B; --ink-2:#44585C; --mist:#E8EEED; --panel:#F6F9F8; --rule:#C5D1D0;
+  --silt:#B0601D; --silt-soft:#F0DCC8; --lake:#1B6B8A; --lake-soft:#CFE3EB; --slack:#7B8C8F;
+  --pp:#5A4A8F; --pk:#12262B; --kl:#2F8F6B;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--mist);color:var(--ink);font:400 16px/1.6 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 1.25rem}
+a{color:var(--lake)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
+
+.hero{--tint:18,38,43;color:#EAF1F0;padding:1.5rem 0 2.25rem;
+  background-color:rgb(var(--tint));
+  background-image:linear-gradient(rgba(var(--tint),.72),rgba(var(--tint),.92)),
+    url("assets/lake-hero.jpg"),
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg?width=1600");
+  background-size:cover;background-position:center}
+.hero[data-dir="in"]{--tint:42,26,12}
+.hero[data-dir="out"]{--tint:11,37,48}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 0 1.5rem}
+.logo-plate{background:#fff;border-radius:.4rem;padding:.4rem .7rem;display:flex;align-items:center;flex:none}
+.logo-plate[hidden]{display:none}
+.logo-plate img{display:block;height:34px;width:auto;max-width:200px}
+.site-name{margin:0;font-weight:600;color:#A9BDBF;font-size:.95rem}
+h1{font:800 clamp(2rem,5.5vw,3.6rem)/1.05 "Bricolage Grotesque",sans-serif;margin:0 0 .6rem;max-width:18ch;letter-spacing:-.02em}
+.sub{margin:0;max-width:60ch;color:#C9D8D9;font-size:1.05rem}
+
+.reach{margin:1.5rem 0 .5rem}
+.reach svg{width:100%;height:auto;display:block}
+.reach figcaption{font-size:.85rem;color:#9DB2B4}
+.river-line{fill:none;stroke:#3B5359;stroke-width:14;stroke-linecap:round}
+.flow-line{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:14 16;opacity:.95}
+.hero[data-dir="in"] .flow-line{stroke:var(--silt);animation:flowfwd 1.6s linear infinite}
+.hero[data-dir="out"] .flow-line{stroke:#6BBAD6;animation:flowrev 1.6s linear infinite}
+.hero[data-dir="slack"] .flow-line,.hero:not([data-dir]) .flow-line{stroke:var(--slack);animation:none}
+@keyframes flowfwd{to{stroke-dashoffset:-30}}
+@keyframes flowrev{to{stroke-dashoffset:30}}
+.node-label{font:600 15px "Public Sans",sans-serif;fill:#EAF1F0}
+.node-val{font:800 26px "Bricolage Grotesque",sans-serif;fill:#fff}
+.node-unit{font:400 13px "Public Sans",sans-serif;fill:#9DB2B4}
+.node-dot{fill:#EAF1F0;stroke:var(--ink);stroke-width:4}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1.25rem 2rem;margin:1.75rem 0 0;padding-top:1.25rem;border-top:1px solid #36505A}
+.facts div{min-width:0}
+.facts dt{font-size:.88rem;color:#A9BDBF}
+.facts dd{margin:.1rem 0 0;font:600 1.6rem/1.15 "Bricolage Grotesque",sans-serif}
+.facts dd small{font:400 .85rem "Public Sans",sans-serif;color:#A9BDBF;display:block;margin-top:.15rem}
+
+main section{padding:2.5rem 0 .5rem;border-top:1px solid var(--rule)}
+main section:first-of-type{border-top:0}
+h2{font:600 1.6rem/1.2 "Bricolage Grotesque",sans-serif;margin:0 0 .4rem;letter-spacing:-.01em}
+h3{font:600 1.05rem "Bricolage Grotesque",sans-serif;margin:0 0 .4rem}
+.note{color:var(--ink-2);max-width:68ch;margin:.2rem 0 1rem}
+.note.small{font-size:.9rem;margin-bottom:.6rem}
+.sec-head{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:baseline;justify-content:space-between}
+.range{display:flex;gap:.25rem;background:var(--panel);padding:.2rem;border-radius:.5rem;border:1px solid var(--rule)}
+.range button{font:500 .88rem "Public Sans",sans-serif;border:0;background:none;color:var(--ink-2);padding:.35rem .7rem;border-radius:.35rem;cursor:pointer}
+.range button.on{background:var(--ink);color:#fff}
+.chart{position:relative;height:320px;background:var(--panel);border:1px solid var(--rule);border-radius:.5rem;padding:.75rem}
+.chart.tall{height:400px}
+.chart.short{height:280px}
+.lt{margin:2rem 0}
+.weak{color:var(--ink-2);font-weight:400}
+section[hidden]{display:none}
+
+.banner{background:#FFF3D6;border:1px solid #E2C16B;color:#4A3A0B;padding:.9rem 1.1rem;border-radius:.5rem;margin:1.5rem 0 0}
+.banner p{margin:.2rem 0}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.plain td{padding:.45rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.plain td:last-child{text-align:right;font-weight:600}
+.grid th,.grid td{padding:.5rem .7rem;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+.grid th:first-child,.grid td:first-child{text-align:left}
+.grid thead th{font-weight:600;font-size:.88rem;color:var(--ink-2);border-bottom:2px solid var(--ink);vertical-align:bottom}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:.5rem}
+.tag{display:inline-block;padding:.05rem .5rem;border-radius:1rem;font-size:.82rem;font-weight:600}
+.tag.in{background:var(--silt-soft);color:#6E3A0B}
+.tag.out{background:var(--lake-soft);color:#0F4259}
+.tag.slack{background:#DDE5E6;color:var(--ink-2)}
+.dl{font-size:.92rem;color:var(--ink-2)}
+.method p{max-width:68ch}
+.eq{font:500 1.1rem "Public Sans",sans-serif;background:var(--panel);border-left:4px solid var(--ink);padding:.55rem .9rem}
+.eq span{color:var(--ink-2);font-size:.9rem;margin-left:.6rem}
+.foot{padding:2rem 1.25rem 3rem;color:var(--ink-2);font-size:.9rem}
+
+@media (max-width:720px){.two{grid-template-columns:1fr}.chart.tall{height:320px}.node-label{font-size:24px}.node-val{font-size:32px}.node-unit{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.flow-line{animation:none!important}}
+
+/* About band with photo */
+.about{background:var(--panel);border-bottom:1px solid var(--rule);padding:2.5rem 0}
+.about-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:2.5rem;align-items:center}
+.about h2{margin-bottom:.6rem}
+.about p{max-width:60ch;color:var(--ink);margin:.5rem 0}
+.photo{margin:0}
+.photo[hidden]{display:none}
+.photo img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover;border-radius:.5rem;background:var(--rule)}
+.photo figcaption{font-size:.82rem;color:var(--ink-2);margin-top:.4rem}
+@media (max-width:720px){.about-grid{grid-template-columns:1fr;gap:1.5rem}}
+
+/* Season bars */
+.chart.bars{height:640px}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;padding:0;margin:.8rem 0 .4rem;font-size:.88rem;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:.45rem}
+.sw{display:inline-block;width:1.4rem;height:.8rem;border-radius:2px}
+.sw-bar{background:var(--silt)}
+.sw-open{background:#E3BE96;border:1.5px solid var(--silt)}
+.sw-nino{background:rgba(178,42,32,.28)}
+.sw-trend{height:0;border-top:2px dashed var(--ink);width:1.4rem}
+h3{margin-top:2rem}
+@media (max-width:720px){.chart.bars{height:560px}}
