@@ -33,5 +33,6 @@
   "api_timestamp_unit": "ms",
   "api_query": "sd={start}&ed={end}",
   "api_start": "1900-01-01",
-  "display_start": "2000-01-01"
+  "display_start": "2000-01-01",
+  "min_season_days": 20
 }

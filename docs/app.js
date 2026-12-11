@@ -285,7 +285,7 @@
       var t = byYear[y], ongoing = false, st = null, en = null;
       if (t && t.to_in_doy) {
         st = t.to_in_doy; en = t.to_out_doy;
-        if (!en && y === y1 && open) { en = latestDoy; ongoing = true; }
+        if (!en && (t.ongoing || (y === y1 && open))) { en = latestDoy; ongoing = true; }
       }
       yrs.push(String(y));
       bars.push(st && en ? [st, en] : null);
@@ -302,8 +302,8 @@
       trendPhrase(L.to_out_days_per_yr, "the switch back to outflow", "later", "earlier"),
       trendPhrase(L.season_days_per_yr, "the inflow season", "longer", "shorter")].filter(Boolean);
     el("barsSummary").textContent = parts.length
-      ? "Straight-line trends over " + y0 + "–" + y1 + ": " + parts.join("; ") + ". Bars run from the day the river first turned to inflow to the day it turned back."
-      : "Bars run from the day the river first turned to inflow to the day it turned back.";
+      ? "Straight-line trends over " + y0 + "–" + y1 + ": " + parts.join("; ") + ". Each bar is the longest unbroken spell of inflow in that year, so brief early or late reversals are left out."
+      : "Each bar is the longest unbroken spell of inflow in that year, so brief early or late reversals are left out.";
 
     var plugin = {
       id: "seasonExtras",

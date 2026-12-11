@@ -36,3 +36,41 @@ def test_display_window(tmp_path):
     disp = (tmp_path / "flows_display.csv").read_text().splitlines()
     assert full[1].startswith("1999-12-31") and disp[1].startswith("2000-01-01")
     assert json.load(open(tmp_path / "summary.json"))["first_date"] == "2000-01-01"
+
+
+def _rows(spans, start="2007-01-01", end="2007-12-31"):
+    """spans: list of (first_day, last_day, direction); everything else 'out'."""
+    from datetime import date, timedelta
+    d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
+    out, d = [], d0
+    while d <= d1:
+        dirn = "out"
+        for a, b, x in spans:
+            if date.fromisoformat(a) <= d <= date.fromisoformat(b):
+                dirn = x
+        out.append({"date": d.isoformat(), "direction": dirn, "q_m3s": 1.0})
+        d += timedelta(days=1)
+    return out
+
+def test_longest_inflow_ignores_short_early_blip():
+    from compute import season_timing
+    rows = _rows([("2007-03-10", "2007-03-14", "in"), ("2007-06-01", "2007-11-09", "in")])
+    t = season_timing(rows)[0]
+    assert t["to_in"] == "2007-06-01" and t["to_out"] == "2007-11-10" and not t["ongoing"]
+
+def test_flicker_inside_season_does_not_split_it():
+    from compute import season_timing
+    rows = _rows([("2007-06-01", "2007-08-01", "in"), ("2007-08-02", "2007-08-03", "out"), ("2007-08-04", "2007-11-09", "in")])
+    t = season_timing(rows)[0]
+    assert t["to_in"] == "2007-06-01" and t["to_out"] == "2007-11-10"
+
+def test_data_gap_breaks_a_run():
+    from compute import season_timing
+    rows = [r for r in _rows([("2007-06-01", "2007-11-09", "in")]) if not ("2007-08-01" <= r["date"] <= "2007-08-20")]
+    t = season_timing(rows)[0]
+    assert t["to_in"] == "2007-08-21" and t["to_out"] == "2007-11-10"   # longer piece after the gap wins
+
+def test_open_season_is_ongoing():
+    from compute import season_timing
+    t = season_timing(_rows([("2007-06-01", "2007-12-31", "in")]))[0]
+    assert t["ongoing"] and t["to_out"] is None

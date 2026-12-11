@@ -170,23 +170,67 @@ def seasonal(rows, half_window=7, min_years=3):
     return out
 
 
-def reversal_timing(events):
-    """Per calendar year: day-of-year (and date) of the first turn to inflow and the first
-    turn to outflow *after* it, i.e. the start and end of the lake-filling season."""
-    by = defaultdict(dict)
-    for e in events:
-        y = e["date"][:4]
-        if e["to"] == "in" and "to_in" not in by[y]:
-            by[y]["to_in"] = e["date"]
-        elif e["to"] == "out" and "to_in" in by[y] and "to_out" not in by[y]:
-            by[y]["to_out"] = e["date"]
+GAP_DAYS = 5  # consecutive readings further apart than this are not treated as one continuous run
+
+
+def _d(s):
+    return datetime.strptime(s, "%Y-%m-%d")
+
+
+def direction_runs(rows):
+    """Unbroken spells of one flow direction. A spell is broken by a change of direction or by a data gap
+    longer than GAP_DAYS. Spells shorter than MIN_RUN_DAYS are absorbed into the spell before them (flicker)."""
+    runs = []
+    for r in rows:
+        if r["direction"] not in ("in", "out"):
+            continue  # slack or missing days are transparent
+        if runs and runs[-1]["dir"] == r["direction"] and (_d(r["date"]) - _d(runs[-1]["last"])).days <= GAP_DAYS:
+            runs[-1]["last"] = r["date"]
+            runs[-1]["n"] += 1
+        else:
+            runs.append({"dir": r["direction"], "start": r["date"], "last": r["date"], "n": 1})
+    merged = []
+    for r in runs:
+        prev = merged[-1] if merged else None
+        touching = prev is not None and (_d(r["start"]) - _d(prev["last"])).days <= GAP_DAYS
+        if touching and (r["n"] < MIN_RUN_DAYS or prev["dir"] == r["dir"]):
+            prev["last"] = r["last"]
+            prev["n"] += r["n"]
+        else:
+            merged.append(dict(r))
+    return merged
+
+
+def season_timing(rows, min_days=20):
+    """Per calendar year, the LONGEST unbroken spell of inflow: start = first day of that spell,
+    end = the day the flow turned back to outflow. Short-lived early or late reversals are ignored.
+    A completed spell shorter than min_days is not treated as the season (the year is left blank).
+    A spell that is still running at the end of the data is returned with ongoing=True."""
+    runs = direction_runs(rows)
+    last_date = max((r["date"] for r in rows if r["direction"] in ("in", "out")), default=None)
+    best = {}
+    for i, r in enumerate(runs):
+        if r["dir"] != "in":
+            continue
+        nxt = runs[i + 1] if i + 1 < len(runs) else None
+        if nxt and nxt["dir"] == "out" and (_d(nxt["start"]) - _d(r["last"])).days <= GAP_DAYS:
+            end, ongoing = nxt["start"], False
+        elif nxt is None and r["last"] == last_date:
+            end, ongoing = None, True
+        else:
+            end, ongoing = r["last"], False  # spell ended at a data gap
+        length = ((_d(end) if end else _d(r["last"])) - _d(r["start"])).days
+        if not ongoing and length < min_days:
+            continue
+        y = r["start"][:4]
+        if y not in best or length > best[y]["len"]:
+            best[y] = {"start": r["start"], "end": end, "ongoing": ongoing, "len": length}
     out = []
-    for y, v in sorted(by.items()):
-        out.append({"year": int(y),
-                    "to_in": v.get("to_in"), "to_in_doy": _doy(v["to_in"]) if v.get("to_in") else None,
-                    "to_out": v.get("to_out"), "to_out_doy": _doy(v["to_out"]) if v.get("to_out") else None})
-    for o in out:
-        o["inflow_season_days"] = (o["to_out_doy"] - o["to_in_doy"]) if o["to_in_doy"] and o["to_out_doy"] else None
+    for y, v in sorted(best.items()):
+        out.append({"year": int(y), "to_in": v["start"], "to_in_doy": _doy(v["start"]),
+                    "to_out": v["end"], "to_out_doy": _doy(v["end"]) if v["end"] else None,
+                    "ongoing": v["ongoing"],
+                    "inflow_season_days": v["len"] if v["end"] else None})
     return out
 
 
@@ -279,7 +323,7 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
         "reversals": events,
         "annual": annual(rows),
         "seasonal": seasonal(rows),
-        "reversal_timing": reversal_timing(events),
+        "reversal_timing": season_timing(rows, cfg.get("min_season_days", 20)),
     }
     summary["long_term"] = long_term(summary["annual"], summary["reversal_timing"])
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))

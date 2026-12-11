@@ -46,6 +46,9 @@ change in a gauge's record will show up as a false trend.
   (CC BY 2.0, credited on the page). They load from Commons by default. For reliability, download them and save as
   `docs/assets/lake-hero.jpg` and `docs/assets/lake-village.jpg` (local copies are used first). Replace them with
   your own photos if you prefer, and update the credit lines in `index.html`.
+- **Inflow-season bars:** each year shows the longest unbroken spell of inflow (direction changes lasting under
+  3 days are treated as flicker, and a data gap of more than 5 days breaks a spell). A completed spell shorter than
+  `min_season_days` (20) is not drawn as the season. An unfinished spell is shown as still under way.
 - **El Niño years:** the list is `EL_NINO` near the top of the season chart code in `docs/app.js` (from NOAA CPC's
   ONI table). Edit it if NOAA revises its record; 2026 is provisional.
 
