@@ -10,10 +10,19 @@ body{margin:0;background:var(--mist);color:var(--ink);font:400 16px/1.6 "Public 
 a{color:var(--lake)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
 
-.hero{background:var(--ink);color:#EAF1F0;padding:2rem 0 2.25rem;transition:background .4s}
-.hero[data-dir="in"]{background:#2A1A0C}
-.hero[data-dir="out"]{background:#0B2530}
-.site-name{margin:0 0 1.5rem;font-weight:600;color:#A9BDBF;font-size:.95rem}
+.hero{--tint:18,38,43;color:#EAF1F0;padding:1.5rem 0 2.25rem;
+  background-color:rgb(var(--tint));
+  background-image:linear-gradient(rgba(var(--tint),.72),rgba(var(--tint),.92)),
+    url("assets/lake-hero.jpg"),
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg?width=1600");
+  background-size:cover;background-position:center}
+.hero[data-dir="in"]{--tint:42,26,12}
+.hero[data-dir="out"]{--tint:11,37,48}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 0 1.5rem}
+.logo-plate{background:#fff;border-radius:.4rem;padding:.4rem .7rem;display:flex;align-items:center;flex:none}
+.logo-plate[hidden]{display:none}
+.logo-plate img{display:block;height:34px;width:auto;max-width:200px}
+.site-name{margin:0;font-weight:600;color:#A9BDBF;font-size:.95rem}
 h1{font:800 clamp(2rem,5.5vw,3.6rem)/1.05 "Bricolage Grotesque",sans-serif;margin:0 0 .6rem;max-width:18ch;letter-spacing:-.02em}
 .sub{margin:0;max-width:60ch;color:#C9D8D9;font-size:1.05rem}
 
@@ -76,5 +85,28 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .eq span{color:var(--ink-2);font-size:.9rem;margin-left:.6rem}
 .foot{padding:2rem 1.25rem 3rem;color:var(--ink-2);font-size:.9rem}
 
-@media (max-width:720px){.two{grid-template-columns:1fr}.chart.tall{height:320px}.node-label{font-size:30px}.node-val{font-size:44px}.node-unit{font-size:26px}}
-@media (prefers-reduced-motion:reduce){.flow-line{animation:none!important}.hero{transition:none}}
+@media (max-width:720px){.two{grid-template-columns:1fr}.chart.tall{height:320px}.node-label{font-size:24px}.node-val{font-size:32px}.node-unit{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.flow-line{animation:none!important}}
+
+/* About band with photo */
+.about{background:var(--panel);border-bottom:1px solid var(--rule);padding:2.5rem 0}
+.about-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:2.5rem;align-items:center}
+.about h2{margin-bottom:.6rem}
+.about p{max-width:60ch;color:var(--ink);margin:.5rem 0}
+.photo{margin:0}
+.photo[hidden]{display:none}
+.photo img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover;border-radius:.5rem;background:var(--rule)}
+.photo figcaption{font-size:.82rem;color:var(--ink-2);margin-top:.4rem}
+@media (max-width:720px){.about-grid{grid-template-columns:1fr;gap:1.5rem}}
+
+/* Season bars */
+.chart.bars{height:640px}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;padding:0;margin:.8rem 0 .4rem;font-size:.88rem;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:.45rem}
+.sw{display:inline-block;width:1.4rem;height:.8rem;border-radius:2px}
+.sw-bar{background:var(--silt)}
+.sw-open{background:#E3BE96;border:1.5px solid var(--silt)}
+.sw-nino{background:rgba(178,42,32,.28)}
+.sw-trend{height:0;border-top:2px dashed var(--ink);width:1.4rem}
+h3{margin-top:2rem}
+@media (max-width:720px){.chart.bars{height:560px}}

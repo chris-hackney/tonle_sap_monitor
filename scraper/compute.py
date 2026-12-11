@@ -243,7 +243,11 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
         return
     levels = daily_levels(store_path, cfg)
     rows = build_rows(levels, cfg["slack_threshold_m"])
-    write_flows(rows, out_dir / "flows.csv")
+    write_flows(rows, out_dir / "flows.csv")           # full record (1960 onward) stays in the repo
+    ds = cfg.get("display_start") or ""
+    drows = [r for r in rows if r["date"] >= ds] if ds else rows   # what the website shows
+    write_flows(drows, out_dir / "flows_display.csv")
+    rows_all, rows = rows, drows
     complete = [r for r in rows if r["q_m3s"] is not None]
     events, runs = reversals(rows)
     latest = complete[-1] if complete else None
@@ -260,6 +264,8 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
         "msl_to_hatien_m": cfg["msl_to_hatien_m"],
         "msl_to_hatien_verified": cfg["msl_to_hatien_verified"],
         "scrape_status": scrape_status,
+        "display_start": ds or None,
+        "full_first_date": rows_all[0]["date"] if rows_all else None,
         "first_date": rows[0]["date"] if rows else None,
         "last_date": rows[-1]["date"] if rows else None,
         "n_days": len(rows),

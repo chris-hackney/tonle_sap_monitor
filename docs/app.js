@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var SILT = "#B0601D", LAKE = "#1B6B8A";
-  var state = { rows: [], summary: null, days: 365, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, timingChart: null };
+  var state = { rows: [], summary: null, days: 365, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, barsChart: null };
 
   var fmtInt = function (n) { return n == null ? "–" : Math.round(n).toLocaleString("en-GB"); };
   var fmt = function (n, d) { return n == null ? "–" : Number(n).toFixed(d == null ? 2 : d); };
@@ -11,11 +11,6 @@
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   };
   var el = function (id) { return document.getElementById(id); };
-  var tag = function (dir) {
-    var t = dir === "in" ? "Inflow" : dir === "out" ? "Outflow" : "Slack";
-    return '<span class="tag ' + dir + '">' + t + "</span>";
-  };
-
   function parseCSV(text) {
     var lines = text.trim().split(/\r?\n/);
     if (lines.length < 2) return [];
@@ -32,7 +27,9 @@
 
   function load() {
     return Promise.all([
-      fetch("data/flows.csv", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }),
+      fetch("data/flows_display.csv", { cache: "no-cache" }).then(function (r) {
+        return r.ok ? r.text() : fetch("data/flows.csv", { cache: "no-cache" }).then(function (r2) { return r2.ok ? r2.text() : ""; });
+      }),
       fetch("data/summary.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
     ]).then(function (res) {
       state.rows = res[0] ? parseCSV(res[0]) : [];
@@ -52,7 +49,8 @@
     var dn = s.reference_datum === "MSL" ? "Levels relative to mean sea level (MSL)" : "Levels on the " + s.reference_datum + " datum";
     document.querySelectorAll(".datum-name").forEach(function (n) { n.textContent = dn; });
     document.querySelectorAll(".datum-short").forEach(function (n) { n.textContent = s.reference_datum; });
-    renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s); renderTable();
+    renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s);
+    el("allBtn").textContent = "Since " + (s.first_date || "").slice(0, 4);
     el("stamp").textContent = "Latest complete day: " + fmtDate(s.latest.date) + ". Page data rebuilt " +
       new Date(s.generated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + ".";
   }
@@ -90,7 +88,6 @@
     var facts = [
       ["Discharge", (L.q_m3s > 0 ? "+" : L.q_m3s < 0 ? "−" : "") + fmtInt(q) + " m³/s", "positive = into the lake"],
       ["Level difference", fmt(L.gradient_m) + " m", "Phnom Penh minus Kompong Luong"],
-      ["Flux index F", fmt(L.F, 1), "from the slide-3 equation"],
       ["Change over 7 days", chg == null ? "–" : (chg > 0 ? "+" : chg < 0 ? "−" : "") + fmtInt(Math.abs(chg)) + " m³/s", "signed discharge"],
       ["Last reversal", last ? fmtDate(last.date) : "None recorded", last ? "to " + (last.to === "in" ? "inflow" : "outflow") : "in the stored record"]
     ];
@@ -206,7 +203,7 @@
     sec.hidden = false;
     var first = s.first_date.slice(0, 4), lastY = s.latest.date.slice(0, 4);
     var maxYears = Math.max.apply(null, sea.n_years);
-    el("seasonNote").textContent = "Record from " + fmtDate(s.first_date) + ": up to " + maxYears + " years for each date of the year.";
+    el("seasonNote").textContent = "Based on " + fmtDate(s.first_date) + " onward: up to " + maxYears + " years for each date of the year.";
 
     var labels = sea.doy.map(doyLabel);
     var cur = {};
@@ -225,9 +222,7 @@
         scales: { x: { ticks: { maxTicksLimit: 12, maxRotation: 0 }, grid: { display: false } }, y: { title: { display: true, text: "m³/s (+ into lake)" }, grid: grid } } } });
 
     var full = s.annual.filter(function (a) { return a.days_with_data >= 330; });
-    var timing = s.reversal_timing || [];
     el("annualChart").parentNode.hidden = full.length < 2;
-    el("timingChart").parentNode.hidden = timing.length < 2;
     if (full.length >= 2) upsert("annualChart", "annualChart", { type: "bar",
       data: { labels: full.map(function (a) { return a.year; }), datasets: [
         { label: "Into lake", data: full.map(function (a) { return a.inflow_km3; }), backgroundColor: SILT },
@@ -235,13 +230,7 @@
       options: { responsive: true, maintainAspectRatio: false,
         plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + fmt(c.parsed.y, 1) + " km³"; } } } },
         scales: { x: { ticks: { maxTicksLimit: 10, maxRotation: 0 }, grid: { display: false } }, y: { title: { display: true, text: "km³ per year" }, grid: grid } } } });
-    if (timing.length >= 2) upsert("timingChart", "timingChart", { type: "line",
-      data: { labels: timing.map(function (t) { return t.year; }), datasets: [
-        { label: "Turns to inflow", data: timing.map(function (t) { return t.to_in_doy; }), borderColor: SILT, backgroundColor: SILT, borderWidth: 1.5, pointRadius: 3 },
-        { label: "Turns to outflow", data: timing.map(function (t) { return t.to_out_doy; }), borderColor: LAKE, backgroundColor: LAKE, borderWidth: 1.5, pointRadius: 3 }] },
-      options: { responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + (c.parsed.y == null ? "–" : doyLabel(c.parsed.y)); } } } },
-        scales: { x: { ticks: { maxTicksLimit: 10, maxRotation: 0 }, grid: { display: false } }, y: { ticks: { callback: function (v) { return doyLabel(v); } }, grid: grid } } } });
+    renderBars(s);
 
     var L = s.long_term || {};
     var rows = [
@@ -262,6 +251,121 @@
     }).join("") || '<tr><td colspan="5">Need at least 5 complete years of data.</td></tr>';
   }
 
+
+  // El Niño during the flood season (May–July through October–December seasons).
+  // Value = highest NOAA CPC Oceanic Niño Index (ERSST v6) in that window, for years in which an
+  // episode (>= +0.5 C for 5+ overlapping seasons) covered at least 3 of those 6 seasons.
+  // 2026 is provisional (October–December not yet published). Edit here if NOAA revises the table.
+  var EL_NINO = { 2002: 1.2, 2004: 0.6, 2006: 0.9, 2009: 1.3, 2015: 2.5, 2018: 1.0, 2023: 1.9, 2026: 2.7 };
+  var MONTH_DOY = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+
+  function fit(xs, ys) {
+    var n = xs.length; if (n < 3) return null;
+    var mx = xs.reduce(function (a, b) { return a + b; }, 0) / n, my = ys.reduce(function (a, b) { return a + b; }, 0) / n, sxx = 0, sxy = 0;
+    for (var i = 0; i < n; i++) { sxx += (xs[i] - mx) * (xs[i] - mx); sxy += (xs[i] - mx) * (ys[i] - my); }
+    return sxx === 0 ? null : { m: sxy / sxx, c: my - (sxy / sxx) * mx };
+  }
+
+  function trendPhrase(f, noun, up, down) {
+    if (!f) return null;
+    var perDec = f.slope * 10, r2 = fmt(f.r2, 2);
+    if (Math.abs(perDec) < 0.5) return noun + " has barely changed (under half a day per decade)";
+    if (f.r2 < 0.2) return noun + " shows no clear trend (r² " + r2 + ")";
+    return noun + " is " + fmt(Math.abs(perDec), 1) + " days " + (perDec > 0 ? up : down) + " per decade (r² " + r2 + ")";
+  }
+
+  function renderBars(s) {
+    var sec = el("barsChart").parentNode, timing = s.reversal_timing || [];
+    var y0 = parseInt((s.first_date || "2000").slice(0, 4), 10), y1 = parseInt(s.latest.date.slice(0, 4), 10);
+    var byYear = {}; timing.forEach(function (t) { byYear[t.year] = t; });
+    var open = s.current_run && s.current_run.direction === "in";
+    var latestDoy = doyOf(s.latest.date);
+    var yrs = [], bars = [], info = [];
+    for (var y = y0; y <= y1; y++) {
+      var t = byYear[y], ongoing = false, st = null, en = null;
+      if (t && t.to_in_doy) {
+        st = t.to_in_doy; en = t.to_out_doy;
+        if (!en && y === y1 && open) { en = latestDoy; ongoing = true; }
+      }
+      yrs.push(String(y));
+      bars.push(st && en ? [st, en] : null);
+      info.push({ year: y, start: st, end: en, ongoing: ongoing, startDate: t && t.to_in, endDate: t && t.to_out });
+    }
+    sec.hidden = info.every(function (i) { return !i.start; });
+    if (sec.hidden) return;
+    var starts = info.filter(function (i) { return i.start; }).map(function (i) { return i.start; });
+    var ends = info.filter(function (i) { return i.end; }).map(function (i) { return i.end; });
+    var xmin = Math.floor((Math.min.apply(null, starts) - 10) / 10) * 10, xmax = Math.ceil((Math.max.apply(null, ends) + 35) / 10) * 10;
+
+    var L = s.long_term || {}, parts = [
+      trendPhrase(L.to_in_days_per_yr, "the switch to inflow", "later", "earlier"),
+      trendPhrase(L.to_out_days_per_yr, "the switch back to outflow", "later", "earlier"),
+      trendPhrase(L.season_days_per_yr, "the inflow season", "longer", "shorter")].filter(Boolean);
+    el("barsSummary").textContent = parts.length
+      ? "Straight-line trends over " + y0 + "–" + y1 + ": " + parts.join("; ") + ". Bars run from the day the river first turned to inflow to the day it turned back."
+      : "Bars run from the day the river first turned to inflow to the day it turned back.";
+
+    var plugin = {
+      id: "seasonExtras",
+      beforeDatasetsDraw: function (chart) {
+        var ys = chart.scales.y, a = chart.chartArea, ctx = chart.ctx, step = ys.height / chart.data.labels.length;
+        ctx.save();
+        chart.data.labels.forEach(function (lab, i) {
+          var pk = EL_NINO[lab]; if (pk == null) return;
+          ctx.fillStyle = "rgba(178,42,32," + (0.09 + 0.26 * Math.min(pk, 2.7) / 2.7).toFixed(3) + ")";
+          ctx.fillRect(a.left, ys.getPixelForValue(i) - step / 2, a.right - a.left, step);
+        });
+        ctx.restore();
+      },
+      afterDatasetsDraw: function (chart) {
+        var xs = chart.scales.x, ys = chart.scales.y, ctx = chart.ctx;
+        ctx.save();
+        ctx.font = "11px 'Public Sans', sans-serif"; ctx.fillStyle = "#44585C"; ctx.textBaseline = "middle";
+        info.forEach(function (d, i) {
+          if (!d.start || !d.end) return;
+          ctx.fillText((d.end - d.start) + " d" + (d.ongoing && chart.width > 520 ? " so far" : d.ongoing ? "*" : ""), xs.getPixelForValue(d.end) + 6, ys.getPixelForValue(i));
+        });
+        [["start", false], ["end", true]].forEach(function (k) {
+          var idx = [], v = [];
+          info.forEach(function (d, i) { if (d[k[0]] && !(k[1] && d.ongoing)) { idx.push(i); v.push(d[k[0]]); } });
+          var f = fit(idx, v); if (!f) return;
+          var i0 = idx[0], i1 = idx[idx.length - 1];
+          ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "#12262B";
+          ctx.moveTo(xs.getPixelForValue(f.m * i0 + f.c), ys.getPixelForValue(i0));
+          ctx.lineTo(xs.getPixelForValue(f.m * i1 + f.c), ys.getPixelForValue(i1));
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+    };
+
+    upsert("barsChart", "barsChart", { type: "bar", plugins: [plugin],
+      data: { labels: yrs, datasets: [{
+        label: "Inflow season", data: bars, barPercentage: 0.72, categoryPercentage: 1, borderSkipped: false, borderRadius: 2,
+        backgroundColor: info.map(function (d) { return d.ongoing ? "#E3BE96" : SILT; }),
+        borderColor: SILT, borderWidth: info.map(function (d) { return d.ongoing ? 1.5 : 0; }) }] },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          title: function (c) {
+            var y = c[0].label, pk = EL_NINO[y];
+            return y + (pk != null ? "  ·  El Niño year (peak ONI +" + fmt(pk, 1) + " °C" + (y == y1 ? ", provisional" : "") + ")" : "");
+          },
+          label: function (c) {
+            var d = info[c.dataIndex];
+            if (!d.start) return "No complete season in the data";
+            if (!d.end) return "Turned to inflow " + doyLabel(d.start) + "; end not found";
+            return (d.ongoing ? "Inflow since " : "Inflow ") + doyLabel(d.start) + (d.ongoing ? ", still flowing in at " : " to ") + doyLabel(d.end) + " (" + (d.end - d.start) + " days" + (d.ongoing ? " so far)" : ")");
+          } } } },
+        scales: {
+          x: { type: "linear", min: xmin, max: xmax, grid: { color: "#D5DEDD" },
+            afterBuildTicks: function (sc) {
+              var narrow = sc.chart.width < 520, k = 0;
+              sc.ticks = MONTH_DOY.filter(function (v) { return v >= xmin && v <= xmax; })
+                .filter(function () { return !narrow || (k++ % 2 === 0); }).map(function (v) { return { value: v }; }); },
+            ticks: { callback: function (v) { return doyLabel(v); }, maxRotation: 0 } },
+          y: { type: "category", grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } } } } });
+  }
+
   function renderYears(s) {
     var t = el("yearTable");
     t.querySelector("thead").innerHTML = "<tr><th>Year</th><th>Days with data</th><th>Inflow km³</th><th>Outflow km³</th><th>Net to lake km³</th><th>Peak inflow m³/s</th><th>Peak outflow m³/s</th></tr>";
@@ -269,16 +373,6 @@
       return "<tr><td>" + a.year + "</td><td>" + a.days_with_data + "</td><td>" + fmt(a.inflow_km3, 1) + "</td><td>" + fmt(a.outflow_km3, 1) +
         "</td><td>" + (a.net_km3 > 0 ? "+" : "") + fmt(a.net_km3, 1) + "</td><td>" + fmtInt(a.peak_inflow_m3s) + " <small>" + (a.peak_inflow_date ? fmtDate(a.peak_inflow_date) : "") +
         "</small></td><td>" + fmtInt(a.peak_outflow_m3s) + " <small>" + (a.peak_outflow_date ? fmtDate(a.peak_outflow_date) : "") + "</small></td></tr>";
-    }).join("");
-  }
-
-  function renderTable() {
-    var t = el("dataTable");
-    t.querySelector("thead").innerHTML = "<tr><th>Date</th><th>Phnom Penh m</th><th>Prek Kdam m</th><th>Kompong Luong m</th><th>Level difference m</th><th>F</th><th>Direction</th><th>Discharge m³/s</th></tr>";
-    t.querySelector("tbody").innerHTML = state.rows.slice(-30).reverse().map(function (r) {
-      return "<tr><td>" + fmtDate(r.date) + "</td><td>" + fmt(r.wl_pp) + "</td><td>" + fmt(r.wl_pk) + "</td><td>" + fmt(r.wl_kl) + "</td><td>" +
-        fmt(r.gradient_m) + "</td><td>" + fmt(r.F, 1) + "</td><td>" + (r.direction ? tag(r.direction) : "–") + "</td><td>" +
-        (r.q_m3s == null ? "–" : (r.q_m3s > 0 ? "+" : "") + fmtInt(r.q_m3s)) + "</td></tr>";
     }).join("");
   }
 

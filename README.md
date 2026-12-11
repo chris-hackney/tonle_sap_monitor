@@ -2,7 +2,7 @@
 
 A static GitHub Pages site showing the direction, magnitude and timing of flow between the Mekong
 (Phnom Penh) and Tonle Sap Lake. A scheduled GitHub Action scrapes three gauges, puts them on the
-Ha Tien datum, applies the Kummu et al. (2013) equations and commits fresh CSV/JSON that the site reads.
+Ha Tien datum, applies the slide-3 equations and commits fresh CSV/JSON that the site reads.
 
 | Gauge | Operator | Code |
 |---|---|---|
@@ -33,6 +33,21 @@ reference, MSL (`reference_datum`). The slide-3 fit used Ha Tien; a constant dat
 difference unchanged but slightly alters the WL_PK^1.2 term. To use Ha Tien instead, set `reference_datum` to
 `"Ha Tien"` and `msl_to_hatien_m` to the conversion. Watch for gauge-zero re-surveys over six decades: a step
 change in a gauge's record will show up as a false trend.
+
+## Display window, logo and photos
+
+- **Display window:** the repo keeps the full record (`docs/data/flows.csv`, from 1960), but the website reads
+  `flows_display.csv` and builds its statistics (typical year, trends, yearly totals, reversal dates) from
+  `display_start` in `config.json` (currently `2000-01-01`). Change that date to show more or less history.
+- **Logo:** put the Newcastle University logo at `docs/assets/newcastle-logo.svg` (or `.png`). It sits on a white
+  plate in the header, so either the full-colour or the reversed version works. If the file is missing the
+  logo slot hides itself. Use the University's brand-approved files.
+- **Photos:** the header and "river that runs both ways" photos are Jorge Láscar's Wikimedia Commons images
+  (CC BY 2.0, credited on the page). They load from Commons by default. For reliability, download them and save as
+  `docs/assets/lake-hero.jpg` and `docs/assets/lake-village.jpg` (local copies are used first). Replace them with
+  your own photos if you prefer, and update the credit lines in `index.html`.
+- **El Niño years:** the list is `EL_NINO` near the top of the season chart code in `docs/app.js` (from NOAA CPC's
+  ONI table). Edit it if NOAA revises its record; 2026 is provisional.
 
 ## Set-up
 

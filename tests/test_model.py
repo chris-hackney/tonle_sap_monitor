@@ -18,3 +18,21 @@ def test_direction_and_sign():
 
 def test_inflow_floor():
     assert q_in(0.1) == 0.0
+
+
+def test_display_window(tmp_path):
+    import csv, json
+    from compute import build
+    cfg = json.load(open(Path(__file__).resolve().parent.parent / "config.json"))
+    cfg["display_start"] = "2000-01-01"
+    rp = tmp_path / "readings.csv"
+    with rp.open("w", newline="") as f:
+        w = csv.writer(f); w.writerow(["date", "station", "raw_level_m"])
+        for d in ("1999-12-31", "2000-01-01", "2000-01-02"):
+            for st, v in (("PP", 5), ("PK", 4), ("KL", 6)):
+                w.writerow([d, st, v])
+    build(cfg, rp, tmp_path, {}, "now")
+    full = (tmp_path / "flows.csv").read_text().splitlines()
+    disp = (tmp_path / "flows_display.csv").read_text().splitlines()
+    assert full[1].startswith("1999-12-31") and disp[1].startswith("2000-01-01")
+    assert json.load(open(tmp_path / "summary.json"))["first_date"] == "2000-01-01"
