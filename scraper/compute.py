@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from model import compute_row
+from trend_stats import mann_kendall, describe
 
 SECONDS_PER_DAY = 86400
 MIN_RUN_DAYS = 3  # a direction change must persist this long to count as a reversal
@@ -234,37 +235,29 @@ def season_timing(rows, min_days=20):
     return out
 
 
-def linfit(xs, ys):
-    """Slope per x unit, r2 and n of a least-squares line; None if fewer than 5 points."""
-    pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
-    n = len(pts)
-    if n < 5:
-        return None
-    mx = sum(p[0] for p in pts) / n
-    my = sum(p[1] for p in pts) / n
-    sxx = sum((p[0] - mx) ** 2 for p in pts)
-    sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
-    syy = sum((p[1] - my) ** 2 for p in pts)
-    if sxx == 0 or syy == 0:
-        return {"slope": 0.0, "r2": 0.0, "n": n}
-    return {"slope": round(sxy / sxx, 3), "r2": round(sxy * sxy / (sxx * syy), 3), "n": n}
-
-
 def long_term(annual_rows, timing):
+    """Mann-Kendall trend tests with Sen's slope (per year) for the annual series, and descriptive
+    statistics for the timing of the inflow season. Only years with 330+ days of data enter the
+    volume/peak series; the timing series use the longest-inflow-spell dates for each year."""
     full = [a for a in annual_rows if a["days_with_data"] >= 330]
     yrs = [a["year"] for a in full]
     t = {
         "years_used": yrs,
-        "inflow_km3_per_yr": linfit(yrs, [a["inflow_km3"] for a in full]),
-        "outflow_km3_per_yr": linfit(yrs, [a["outflow_km3"] for a in full]),
-        "peak_inflow_m3s_per_yr": linfit(yrs, [a["peak_inflow_m3s"] for a in full]),
+        "inflow_km3_per_yr": mann_kendall(yrs, [a["inflow_km3"] for a in full]),
+        "outflow_km3_per_yr": mann_kendall(yrs, [a["outflow_km3"] for a in full]),
+        "peak_inflow_m3s_per_yr": mann_kendall(yrs, [a["peak_inflow_m3s"] for a in full]),
     }
     ty = [x for x in timing if x["to_in_doy"]]
-    t["to_in_days_per_yr"] = linfit([x["year"] for x in ty], [x["to_in_doy"] for x in ty])
+    t["to_in_days_per_yr"] = mann_kendall([x["year"] for x in ty], [x["to_in_doy"] for x in ty])
     to = [x for x in timing if x["to_out_doy"]]
-    t["to_out_days_per_yr"] = linfit([x["year"] for x in to], [x["to_out_doy"] for x in to])
+    t["to_out_days_per_yr"] = mann_kendall([x["year"] for x in to], [x["to_out_doy"] for x in to])
     sd = [x for x in timing if x["inflow_season_days"]]
-    t["season_days_per_yr"] = linfit([x["year"] for x in sd], [x["inflow_season_days"] for x in sd])
+    t["season_days_per_yr"] = mann_kendall([x["year"] for x in sd], [x["inflow_season_days"] for x in sd])
+    t["timing_stats"] = {
+        "start": describe([(x["year"], x["to_in_doy"]) for x in ty]),
+        "end": describe([(x["year"], x["to_out_doy"]) for x in to]),
+        "duration": describe([(x["year"], x["inflow_season_days"]) for x in sd]),
+    }
     return t
 
 
