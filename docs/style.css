@@ -110,3 +110,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .sw-trend{height:0;border-top:2px dashed var(--ink);width:1.4rem}
 h3{margin-top:2rem}
 @media (max-width:720px){.chart.bars{height:560px}}
+
+.grid.wrap th,.grid.wrap td{white-space:normal;padding:.5rem .55rem;font-size:.9rem}
+.grid.wrap td:nth-child(n+2),.grid.wrap th:nth-child(n+2){text-align:right}
+@media (max-width:720px){.grid.wrap{min-width:640px}}

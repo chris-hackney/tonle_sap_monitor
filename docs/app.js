@@ -234,21 +234,32 @@
 
     var L = s.long_term || {};
     var rows = [
-      ["Turn to inflow (date)", L.to_in_days_per_yr, "days", 1, true],
-      ["Turn to outflow (date)", L.to_out_days_per_yr, "days", 1, true],
+      ["Turn to inflow (start)", L.to_in_days_per_yr, "days", 1, true],
+      ["Turn to outflow (end)", L.to_out_days_per_yr, "days", 1, true],
       ["Length of inflow season", L.season_days_per_yr, "days", 1, false],
       ["Water into the lake each year", L.inflow_km3_per_yr, "km³", 1, false],
       ["Water out of the lake each year", L.outflow_km3_per_yr, "km³", 1, false],
       ["Peak inflow", L.peak_inflow_m3s_per_yr, "m³/s", 0, false]
     ].filter(function (r) { return r[1]; });
-    el("ltTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Change per decade</th><th>Direction</th><th>Fit (r²)</th><th>Years</th></tr>";
+    el("ltTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Change per decade (Sen’s slope, 95% CI)</th><th>Kendall’s τ</th><th>p</th><th>p, autocorrelation-adjusted</th><th>Result</th><th>Years</th></tr>";
     el("ltTable").querySelector("tbody").innerHTML = rows.map(function (r) {
-      var perDec = r[1].slope * 10, weak = r[1].r2 < 0.2;
-      var word = Math.abs(perDec) < 0.05 * (r[2] === "m³/s" ? 100 : 1) ? "no change" :
-        r[4] ? (perDec > 0 ? "later" : "earlier") : (perDec > 0 ? "increasing" : "decreasing");
-      return '<tr class="' + (weak ? "weak" : "") + '"><td>' + r[0] + "</td><td>" + (perDec > 0 ? "+" : "−") + fmt(Math.abs(perDec), r[3]) + " " + r[2] +
-        "</td><td>" + (weak ? "no clear trend" : word) + "</td><td>" + fmt(r[1].r2, 2) + "</td><td>" + r[1].n + "</td></tr>";
-    }).join("") || '<tr><td colspan="5">Need at least 5 complete years of data.</td></tr>';
+      var f = r[1], sg = function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), r[3]); };
+      var sig = isSig(f), perDec = f.slope * 10;
+      var word = sig && Math.abs(perDec) < 0.05 * (r[2] === "m³/s" ? 100 : 1) ? "negligible change" : sig ? (r[4] ? (perDec > 0 ? "later" : "earlier") : (perDec > 0 ? "increasing" : "decreasing")) : "no significant trend";
+      return '<tr class="' + (sig ? "" : "weak") + '"><td>' + r[0] + "</td><td>" + sg(perDec) + " " + r[2] + " (" + sg(f.ci_low * 10) + " to " + sg(f.ci_high * 10) + ")</td><td>" +
+        (f.tau < 0 ? "−" : "") + fmt(Math.abs(f.tau), 2) + "</td><td>" + pText(f.p) + "</td><td>" + pText(f.p_adj) + "</td><td>" + word + "</td><td>" + f.n + "</td></tr>";
+    }).join("") || '<tr><td colspan="7">Need at least 8 complete years of data.</td></tr>';
+    el("ltNote").textContent = "Mann–Kendall is a rank-based test for a steady rise or fall; Sen’s slope is the median of all year-to-year slopes, so a single odd year has little pull. A trend is called significant only if both p-values are below 0.05, the second allowing for year-to-year persistence (Hamed and Rao, 1998). Six measures are tested here and no allowance is made for that, so treat a borderline p as suggestive. With 20 to 30 years a non-significant result does not show that nothing is changing, only that the record cannot tell. Year-to-year swings from El Niño and La Niña add scatter, and a shift in a gauge’s zero would look like a trend.";
+
+    var T = (L.timing_stats || {}), srow = [["Turns to inflow (start)", T.start, true], ["Turns to outflow (end)", T.end, true], ["Inflow duration", T.duration, false]]
+      .filter(function (r) { return r[1]; });
+    el("statTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Years</th><th>Mean</th><th>Median</th><th>Std dev (days)</th><th>Earliest / shortest</th><th>Latest / longest</th><th>First 10 yrs → last 10 yrs (mean)</th></tr>";
+    el("statTable").querySelector("tbody").innerHTML = srow.map(function (r) {
+      var d = r[1], v = function (x) { return r[2] ? doyLabel(x) : fmt(x, 0) + " days"; };
+      var cmp = d.first_mean == null ? "–" : v(d.first_mean) + " → " + v(d.last_mean) + " (" + (d.last_mean - d.first_mean > 0 ? "+" : d.last_mean - d.first_mean < 0 ? "−" : "") + fmt(Math.abs(d.last_mean - d.first_mean), 1) + " days)";
+      return "<tr><td>" + r[0] + "</td><td>" + d.n + "</td><td>" + v(d.mean) + "</td><td>" + v(d.median) + "</td><td>" + fmt(d.sd, 1) + "</td><td>" +
+        v(d.min) + " (" + d.min_year + ")</td><td>" + v(d.max) + " (" + d.max_year + ")</td><td>" + cmp + "</td></tr>";
+    }).join("");
   }
 
 
@@ -259,19 +270,16 @@
   var EL_NINO = { 2002: 1.2, 2004: 0.6, 2006: 0.9, 2009: 1.3, 2015: 2.5, 2018: 1.0, 2023: 1.9, 2026: 2.7 };
   var MONTH_DOY = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 
-  function fit(xs, ys) {
-    var n = xs.length; if (n < 3) return null;
-    var mx = xs.reduce(function (a, b) { return a + b; }, 0) / n, my = ys.reduce(function (a, b) { return a + b; }, 0) / n, sxx = 0, sxy = 0;
-    for (var i = 0; i < n; i++) { sxx += (xs[i] - mx) * (xs[i] - mx); sxy += (xs[i] - mx) * (ys[i] - my); }
-    return sxx === 0 ? null : { m: sxy / sxx, c: my - (sxy / sxx) * mx };
-  }
+  function pText(p) { return p == null ? "–" : p < 0.001 ? "<0.001" : fmt(p, 3); }
+  function pEq(p) { return p < 0.001 ? "p < 0.001" : "p = " + fmt(p, 3); }
+  function isSig(f) { return f && Math.max(f.p, f.p_adj) < 0.05; }
 
   function trendPhrase(f, noun, up, down) {
     if (!f) return null;
-    var perDec = f.slope * 10, r2 = fmt(f.r2, 2);
-    if (Math.abs(perDec) < 0.5) return noun + " has barely changed (under half a day per decade)";
-    if (f.r2 < 0.2) return noun + " shows no clear trend (r² " + r2 + ")";
-    return noun + " is " + fmt(Math.abs(perDec), 1) + " days " + (perDec > 0 ? up : down) + " per decade (r² " + r2 + ")";
+    var perDec = f.slope * 10, pm = Math.max(f.p, f.p_adj);
+    if (!isSig(f)) return noun + " shows no significant trend (Mann–Kendall " + pEq(pm) + ")";
+    if (Math.abs(perDec) < 0.05) return noun + " has a consistent but tiny drift, under 0.1 days per decade (" + pEq(pm) + ")";
+    return noun + " is " + fmt(Math.abs(perDec), 1) + " days " + (perDec > 0 ? up : down) + " per decade (Sen’s slope, " + pEq(pm) + ")";
   }
 
   function renderBars(s) {
@@ -302,7 +310,7 @@
       trendPhrase(L.to_out_days_per_yr, "the switch back to outflow", "later", "earlier"),
       trendPhrase(L.season_days_per_yr, "the inflow season", "longer", "shorter")].filter(Boolean);
     el("barsSummary").textContent = parts.length
-      ? "Straight-line trends over " + y0 + "–" + y1 + ": " + parts.join("; ") + ". Each bar is the longest unbroken spell of inflow in that year, so brief early or late reversals are left out."
+      ? "Mann–Kendall trend tests over " + y0 + "–" + y1 + ": " + parts.join("; ") + ". Each bar is the longest unbroken spell of inflow in that year, so brief early or late reversals are left out."
       : "Each bar is the longest unbroken spell of inflow in that year, so brief early or late reversals are left out.";
 
     var plugin = {
@@ -325,14 +333,16 @@
           if (!d.start || !d.end) return;
           ctx.fillText((d.end - d.start) + " d" + (d.ongoing && chart.width > 520 ? " so far" : d.ongoing ? "*" : ""), xs.getPixelForValue(d.end) + 6, ys.getPixelForValue(i));
         });
-        [["start", false], ["end", true]].forEach(function (k) {
-          var idx = [], v = [];
-          info.forEach(function (d, i) { if (d[k[0]] && !(k[1] && d.ongoing)) { idx.push(i); v.push(d[k[0]]); } });
-          var f = fit(idx, v); if (!f) return;
+        var Lt = (s.long_term || {});
+        [[Lt.to_in_days_per_yr, "start"], [Lt.to_out_days_per_yr, "end"]].forEach(function (k) {
+          var f = k[0]; if (!f) return;
+          var idx = []; info.forEach(function (d, i) { if (d[k[1]] && !(k[1] === "end" && d.ongoing)) idx.push(i); });
+          if (idx.length < 2) return;
           var i0 = idx[0], i1 = idx[idx.length - 1];
-          ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "#12262B";
-          ctx.moveTo(xs.getPixelForValue(f.m * i0 + f.c), ys.getPixelForValue(i0));
-          ctx.lineTo(xs.getPixelForValue(f.m * i1 + f.c), ys.getPixelForValue(i1));
+          ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.8;
+          ctx.strokeStyle = isSig(f) ? "#12262B" : "rgba(18,38,43,.35)";
+          ctx.moveTo(xs.getPixelForValue(f.slope * (y0 + i0) + f.intercept), ys.getPixelForValue(i0));
+          ctx.lineTo(xs.getPixelForValue(f.slope * (y0 + i1) + f.intercept), ys.getPixelForValue(i1));
           ctx.stroke();
         });
         ctx.restore();

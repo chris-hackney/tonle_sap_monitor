@@ -109,17 +109,21 @@
       <li><i class="sw sw-bar"></i>Longest unbroken spell of inflow into the lake</li>
       <li><i class="sw sw-open"></i>Season still under way (to latest data)</li>
       <li><i class="sw sw-nino"></i>El Niño during the flood season (darker = stronger)</li>
-      <li><i class="sw sw-trend"></i>Straight-line trend of start and end dates</li>
+      <li><i class="sw sw-trend"></i>Sen’s-slope trend of start and end dates (faint where not significant)</li>
     </ul>
     <p class="note small">A year is marked El Niño when NOAA’s Oceanic Niño Index (ERSST v6) was at or above +0.5 °C, as part of an episode of five or more overlapping seasons, in at least three of the six seasons from May–July to October–December. Shading reflects the highest value in that window. The 2026 value is provisional and still rising. Source: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/">NOAA Climate Prediction Center</a>.</p>
+
+    <h3>Start, end and duration of the inflow season: summary statistics</h3>
+    <div class="scroll"><table class="grid wrap" id="statTable"><thead></thead><tbody></tbody></table></div>
+    <p class="note small">One value per year, using the longest unbroken spell of inflow. Standard deviation is the sample value, in days. The last column compares the average of the first ten years on record with the average of the last ten.</p>
 
     <h3>Water moved each year</h3>
     <p class="note small">Complete years only (330+ days of data).</p>
     <div class="chart short"><canvas id="annualChart"></canvas></div>
 
-    <h3>Linear change over the record</h3>
-    <div class="scroll"><table class="grid" id="ltTable"><thead></thead><tbody></tbody></table></div>
-    <p class="note small">Straight-line fits to yearly values. They describe the record, not a forecast, and are only as good as the gauge record and the datum behind them. A low r² means the line explains little of the year-to-year scatter.</p>
+    <h3>Trend over the record</h3>
+    <div class="scroll"><table class="grid wrap" id="ltTable"><thead></thead><tbody></tbody></table></div>
+    <p class="note small" id="ltNote"></p>
   </section>
 
   <section aria-labelledby="h-year">
