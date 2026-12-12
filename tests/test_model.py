@@ -74,3 +74,27 @@ def test_open_season_is_ongoing():
     from compute import season_timing
     t = season_timing(_rows([("2007-06-01", "2007-12-31", "in")]))[0]
     assert t["ongoing"] and t["to_out"] is None
+
+
+def test_mann_kendall_matches_reference_values():
+    # Expected values produced with pymannkendall (original_test, hamed_rao_modification_test) for this series
+    from trend_stats import mann_kendall
+    y = [151, 153, 150, 152, 155, 154, 156, 153, 157, 158, 156, 160, 159, 158, 162, 161, 163, 160, 165, 164]
+    m = mann_kendall(list(range(2000, 2000 + len(y))), y)
+    assert m["s"] == 152
+    assert abs(m["p"] - 0.0) < 2e-4
+    assert abs(m["p_adj"] - 0.0) < 0.01
+    assert abs(m["slope"] - 0.7029) < 1e-3
+    assert m["ci_low"] <= m["slope"] <= m["ci_high"]
+
+def test_mann_kendall_edge_cases():
+    from trend_stats import mann_kendall, describe
+    assert mann_kendall([2000, 2001, 2002], [1, 2, 3]) is None            # too few points
+    flat = mann_kendall(list(range(2000, 2012)), [5] * 12)
+    assert flat["p"] == 1.0 and flat["slope"] == 0
+    up = mann_kendall(list(range(2000, 2015)), list(range(15)))
+    assert up["tau"] == 1.0 and up["slope"] == 1.0 and up["p"] < 0.001
+    gap = mann_kendall([2000, 2001, 2003, 2004, 2005, 2007, 2008, 2009, 2010], [1, 2, 4, 5, 6, 8, 9, 10, 11])
+    assert abs(gap["slope"] - 1.0) < 1e-9                                  # slope uses the real year spacing
+    d = describe([(2000 + i, 100 + i) for i in range(20)])
+    assert d["mean"] == 109.5 and d["min_year"] == 2000 and d["last_mean"] - d["first_mean"] == 10
