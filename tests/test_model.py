@@ -98,3 +98,31 @@ def test_mann_kendall_edge_cases():
     assert abs(gap["slope"] - 1.0) < 1e-9                                  # slope uses the real year spacing
     d = describe([(2000 + i, 100 + i) for i in range(20)])
     assert d["mean"] == 109.5 and d["min_year"] == 2000 and d["last_mean"] - d["first_mean"] == 10
+
+
+def test_mann_whitney_and_hodges_lehmann():
+    from trend_stats import mann_whitney, hodges_lehmann, quantile
+    a = [150, 152, 149, 153, 151, 148, 154, 150, 152, 151, 149, 153]
+    b = [154, 156, 153, 157, 155, 152, 158, 154, 156, 155]
+    assert abs(mann_whitney(a, b) - 0.0005) < 1e-4          # scipy.stats.mannwhitneyu (asymptotic, continuity)
+    hl = hodges_lehmann(a, b)
+    assert hl["shift"] == 4.0 and hl["ci_low"] < hl["shift"] < hl["ci_high"]
+    assert mann_whitney(a, a) > 0.9 and hodges_lehmann(a, a)["shift"] == 0
+    assert abs(quantile([1, 2, 3, 4, 10], 0.9) - 7.6) < 1e-9        # numpy.percentile convention
+
+def test_compare_periods_and_unobserved_edges():
+    from compute import compare_periods, timing_series
+    base = [(1960 + i, 150 + (i % 3)) for i in range(20)]
+    rec = [(2000 + i, 158 + (i % 3)) for i in range(15)]
+    c = compare_periods(base + rec, (1960, 1999), (2000, 9999))
+    assert c["enough"] and c["shift"]["shift"] == 8 and c["shift"]["p"] < 0.001
+    assert c["recent_above_p90"] == 15 and c["recent_below_p10"] == 0
+    few = compare_periods(base[:4] + rec, (1960, 1999), (2000, 9999))
+    assert not few["enough"] and few["shift"] is None
+    timing = [
+        {"year": 1990, "to_in_doy": 150, "to_out_doy": 340, "inflow_season_days": 190, "start_ok": False, "end_ok": True},
+        {"year": 1991, "to_in_doy": 152, "to_out_doy": None, "inflow_season_days": None, "start_ok": True, "end_ok": False},
+        {"year": 1992, "to_in_doy": 151, "to_out_doy": 341, "inflow_season_days": 190, "start_ok": True, "end_ok": True},
+    ]
+    ts = timing_series(timing)
+    assert ts["start"] == [(1991, 152), (1992, 151)] and ts["end"] == [(1990, 340), (1992, 341)] and ts["duration"] == [(1992, 190)]
