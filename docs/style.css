@@ -114,3 +114,15 @@ h3{margin-top:2rem}
 .grid.wrap th,.grid.wrap td{white-space:normal;padding:.5rem .55rem;font-size:.9rem}
 .grid.wrap td:nth-child(n+2),.grid.wrap th:nth-child(n+2){text-align:right}
 @media (max-width:720px){.grid.wrap{min-width:640px}}
+
+/* Baseline panels */
+h4{font:600 .98rem "Bricolage Grotesque",sans-serif;margin:1.4rem 0 .35rem}
+.chart.panel-chart{height:230px}
+.sw-dotb,.sw-dotr{width:.8rem;height:.8rem;border-radius:50%}
+.sw-dotb{background:#5C7A8A}
+.sw-dotr{background:var(--silt)}
+.sw-band{background:rgba(92,122,138,.22)}
+.sw-mean{height:0;border-top:2px dashed #5C7A8A;width:1.4rem}
+.sw-sen{height:0;border-top:2.5px solid var(--ink);width:1.4rem}
+.grid.wrap td small{display:block;color:var(--ink-2);font-size:.8rem}
+.grid.wrap td.sig{font-weight:600}

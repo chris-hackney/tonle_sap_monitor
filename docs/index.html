@@ -113,15 +113,31 @@
     </ul>
     <p class="note small">A year is marked El Niño when NOAA’s Oceanic Niño Index (ERSST v6) was at or above +0.5 °C, as part of an episode of five or more overlapping seasons, in at least three of the six seasons from May–July to October–December. Shading reflects the highest value in that window. The 2026 value is provisional and still rising. Source: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/">NOAA Climate Prediction Center</a>.</p>
 
-    <h3>Start, end and duration of the inflow season: summary statistics</h3>
-    <div class="scroll"><table class="grid wrap" id="statTable"><thead></thead><tbody></tbody></table></div>
-    <p class="note small">One value per year, using the longest unbroken spell of inflow. Standard deviation is the sample value, in days. The last column compares the average of the first ten years on record with the average of the last ten.</p>
+    <h3 id="h-base">Recent years against the pre-2000 baseline</h3>
+    <p class="note" id="baseSummary"></p>
+    <div id="basePanels">
+      <h4>Turns to inflow (start of the season)</h4>
+      <div class="chart panel-chart"><canvas id="baseStart"></canvas></div>
+      <h4>Turns to outflow (end of the season)</h4>
+      <div class="chart panel-chart"><canvas id="baseEnd"></canvas></div>
+      <h4>Length of the inflow season</h4>
+      <div class="chart panel-chart"><canvas id="baseDuration"></canvas></div>
+      <ul class="legend" id="baseLegend">
+        <li><i class="sw sw-dotb"></i><span id="lgBase">Baseline years</span></li>
+        <li><i class="sw sw-dotr"></i><span id="lgRecent">Recent years</span></li>
+        <li><i class="sw sw-band"></i>Baseline average ± 1 standard deviation</li>
+        <li><i class="sw sw-mean"></i>Baseline average</li>
+        <li><i class="sw sw-sen"></i>Sen’s-slope trend since 2000</li>
+      </ul>
+    </div>
+    <div class="scroll"><table class="grid wrap" id="cmpTable"><thead></thead><tbody></tbody></table></div>
+    <p class="note small" id="cmpNote"></p>
 
     <h3>Water moved each year</h3>
     <p class="note small">Complete years only (330+ days of data).</p>
     <div class="chart short"><canvas id="annualChart"></canvas></div>
 
-    <h3>Trend over the record</h3>
+    <h3 id="ltHeading">Trend over the record</h3>
     <div class="scroll"><table class="grid wrap" id="ltTable"><thead></thead><tbody></tbody></table></div>
     <p class="note small" id="ltNote"></p>
   </section>

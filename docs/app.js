@@ -251,15 +251,8 @@
     }).join("") || '<tr><td colspan="7">Need at least 8 complete years of data.</td></tr>';
     el("ltNote").textContent = "Mann–Kendall is a rank-based test for a steady rise or fall; Sen’s slope is the median of all year-to-year slopes, so a single odd year has little pull. A trend is called significant only if both p-values are below 0.05, the second allowing for year-to-year persistence (Hamed and Rao, 1998). Six measures are tested here and no allowance is made for that, so treat a borderline p as suggestive. With 20 to 30 years a non-significant result does not show that nothing is changing, only that the record cannot tell. Year-to-year swings from El Niño and La Niña add scatter, and a shift in a gauge’s zero would look like a trend.";
 
-    var T = (L.timing_stats || {}), srow = [["Turns to inflow (start)", T.start, true], ["Turns to outflow (end)", T.end, true], ["Inflow duration", T.duration, false]]
-      .filter(function (r) { return r[1]; });
-    el("statTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Years</th><th>Mean</th><th>Median</th><th>Std dev (days)</th><th>Earliest / shortest</th><th>Latest / longest</th><th>First 10 yrs → last 10 yrs (mean)</th></tr>";
-    el("statTable").querySelector("tbody").innerHTML = srow.map(function (r) {
-      var d = r[1], v = function (x) { return r[2] ? doyLabel(x) : fmt(x, 0) + " days"; };
-      var cmp = d.first_mean == null ? "–" : v(d.first_mean) + " → " + v(d.last_mean) + " (" + (d.last_mean - d.first_mean > 0 ? "+" : d.last_mean - d.first_mean < 0 ? "−" : "") + fmt(Math.abs(d.last_mean - d.first_mean), 1) + " days)";
-      return "<tr><td>" + r[0] + "</td><td>" + d.n + "</td><td>" + v(d.mean) + "</td><td>" + v(d.median) + "</td><td>" + fmt(d.sd, 1) + "</td><td>" +
-        v(d.min) + " (" + d.min_year + ")</td><td>" + v(d.max) + " (" + d.max_year + ")</td><td>" + cmp + "</td></tr>";
-    }).join("");
+    el("ltHeading").textContent = "Trend since " + (s.first_date || "").slice(0, 4) + " (Mann–Kendall and Sen’s slope)";
+    renderBaseline(s);
   }
 
 
@@ -297,7 +290,8 @@
       }
       yrs.push(String(y));
       bars.push(st && en ? [st, en] : null);
-      info.push({ year: y, start: st, end: en, ongoing: ongoing, startDate: t && t.to_in, endDate: t && t.to_out });
+      info.push({ year: y, start: st, end: en, ongoing: ongoing, startDate: t && t.to_in, endDate: t && t.to_out,
+                  edgeGap: !!(t && (t.start_ok === false || (t.end_ok === false && !ongoing))) });
     }
     sec.hidden = info.every(function (i) { return !i.start; });
     if (sec.hidden) return;
@@ -363,8 +357,9 @@
           label: function (c) {
             var d = info[c.dataIndex];
             if (!d.start) return "No complete season in the data";
-            if (!d.end) return "Turned to inflow " + doyLabel(d.start) + "; end not found";
-            return (d.ongoing ? "Inflow since " : "Inflow ") + doyLabel(d.start) + (d.ongoing ? ", still flowing in at " : " to ") + doyLabel(d.end) + " (" + (d.end - d.start) + " days" + (d.ongoing ? " so far)" : ")");
+            var gap = d.edgeGap ? " (start or end sits at a data gap, so left out of the statistics)" : "";
+            if (!d.end) return "Turned to inflow " + doyLabel(d.start) + "; end not found" + gap;
+            return (d.ongoing ? "Inflow since " : "Inflow ") + doyLabel(d.start) + (d.ongoing ? ", still flowing in at " : " to ") + doyLabel(d.end) + " (" + (d.end - d.start) + " days" + (d.ongoing ? " so far)" : ")") + gap;
           } } } },
         scales: {
           x: { type: "linear", min: xmin, max: xmax, grid: { color: "#D5DEDD" },
@@ -374,6 +369,128 @@
                 .filter(function () { return !narrow || (k++ % 2 === 0); }).map(function (v) { return { value: v }; }); },
             ticks: { callback: function (v) { return doyLabel(v); }, maxRotation: 0 } },
           y: { type: "category", grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } } } } });
+  }
+
+
+  var BASE_COL = "#5C7A8A";
+  var MEASURES = [
+    { key: "start", label: "Turns to inflow (start)", kind: "date", fit: "to_in_days_per_yr", canvas: "baseStart", pos: "later", neg: "earlier", noun: "the switch to inflow" },
+    { key: "end", label: "Turns to outflow (end)", kind: "date", fit: "to_out_days_per_yr", canvas: "baseEnd", pos: "later", neg: "earlier", noun: "the switch back to outflow" },
+    { key: "duration", label: "Inflow season length", kind: "days", fit: "season_days_per_yr", canvas: "baseDuration", pos: "longer", neg: "shorter", noun: "the inflow season" },
+    { key: "inflow_km3", label: "Water into the lake (km³ per year)", kind: "km3", pos: "higher", neg: "lower" },
+    { key: "outflow_km3", label: "Water out of the lake (km³ per year)", kind: "km3", pos: "higher", neg: "lower" },
+    { key: "peak_inflow_m3s", label: "Peak inflow (m³/s)", kind: "m3s", pos: "higher", neg: "lower" }
+  ];
+  function fmtVal(kind, x, d) {
+    if (x == null) return "–";
+    return kind === "date" ? doyLabel(x) : kind === "days" ? fmt(x, d == null ? 1 : d) + " d" : kind === "km3" ? fmt(x, 1) : fmtInt(x);
+  }
+  function fmtDelta(kind, x, d) {
+    var u = kind === "date" || kind === "days" ? " d" : kind === "km3" ? " km³" : " m³/s";
+    var dec = kind === "m3s" ? 0 : 1;
+    return (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), d == null ? dec : d) + u;
+  }
+
+  function renderBaseline(s) {
+    var bc = s.baseline_comparison, B = s.baseline, hist = s.season_history || [];
+    var blk = el("h-base").parentNode, panels = el("basePanels");
+    if (!bc || !B) { el("h-base").hidden = true; el("baseSummary").hidden = true; panels.hidden = true; el("cmpTable").parentNode.hidden = true; el("cmpNote").hidden = true; return; }
+    var main = bc.start, ok = main && main.enough;
+    var lastY = hist.length ? hist[hist.length - 1].year : B.recent_start_year;
+    var baseLbl = main && main.baseline ? main.baseline.years[0] + "–" + main.baseline.years[1] : B.start_year + "–" + B.end_year;
+    el("lgBase").textContent = "Baseline years (" + baseLbl + ")";
+    el("lgRecent").textContent = "Years since " + B.recent_start_year;
+
+    // ---- summary sentence
+    if (!ok) {
+      el("baseSummary").textContent = "There are not enough well-observed seasons before " + B.recent_start_year + " (at least " + B.min_years + " are needed) to build a baseline yet.";
+      panels.hidden = true;
+    } else {
+      panels.hidden = false;
+      var bits = MEASURES.slice(0, 3).map(function (m) {
+        var c = bc[m.key]; if (!c || !c.shift) return null;
+        var sh = c.shift, sig = c.shift.p < 0.05;
+        if (!sig) return m.noun + " is not significantly different (p = " + (sh.p < 0.001 ? "<0.001" : fmt(sh.p, 2)) + ")";
+        return m.noun + " is " + fmt(Math.abs(sh.shift), 1) + " days " + (sh.shift > 0 ? m.pos : m.neg) + " (95% CI " + fmtDelta("days", sh.ci_low) + " to " + fmtDelta("days", sh.ci_high) + ")";
+      }).filter(Boolean);
+      el("baseSummary").textContent = "Compared with " + baseLbl + " (" + main.baseline.n + " well-observed seasons), the years since " + B.recent_start_year +
+        " (" + main.recent.n + " seasons) show: " + bits.join("; ") + ". Each dot is one year; the shaded band is the baseline’s normal range.";
+    }
+
+    // ---- panels
+    if (ok) MEASURES.slice(0, 3).forEach(function (m) {
+      var c = bc[m.key]; if (!c || !c.baseline) return;
+      var fit = (s.long_term || {})[m.fit], pts = { base: [], recent: [], mid: [] };
+      hist.forEach(function (h) {
+        var v = h[m.key]; if (v == null) return;
+        (h.year <= B.end_year ? pts.base : h.year >= B.recent_start_year ? pts.recent : pts.mid).push({ x: h.year, y: v });
+      });
+      var bm = c.baseline.mean, bsd = c.baseline.sd || 0;
+      var plugin = {
+        id: "baseDraw_" + m.key,
+        beforeDatasetsDraw: function (chart) {
+          var xs = chart.scales.x, ys = chart.scales.y, a = chart.chartArea, ctx = chart.ctx;
+          ctx.save();
+          ctx.fillStyle = "rgba(92,122,138,.20)";
+          var top = ys.getPixelForValue(bm + bsd), bot = ys.getPixelForValue(bm - bsd);
+          ctx.fillRect(a.left, top, a.right - a.left, bot - top);
+          ctx.setLineDash([6, 4]); ctx.strokeStyle = BASE_COL; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(a.left, ys.getPixelForValue(bm)); ctx.lineTo(a.right, ys.getPixelForValue(bm)); ctx.stroke();
+          var xd = xs.getPixelForValue(B.recent_start_year - 0.5);
+          ctx.setLineDash([2, 3]); ctx.strokeStyle = "#9FB0B2"; ctx.beginPath(); ctx.moveTo(xd, a.top); ctx.lineTo(xd, a.bottom); ctx.stroke();
+          ctx.restore();
+        },
+        afterDatasetsDraw: function (chart) {
+          if (!fit || !pts.recent.length) return;
+          var xs = chart.scales.x, ys = chart.scales.y, ctx = chart.ctx;
+          var x0 = pts.recent[0].x, x1 = pts.recent[pts.recent.length - 1].x;
+          ctx.save(); ctx.lineWidth = 2.4; ctx.strokeStyle = isSig(fit) ? "#12262B" : "rgba(18,38,43,.35)";
+          ctx.beginPath(); ctx.moveTo(xs.getPixelForValue(x0), ys.getPixelForValue(fit.slope * x0 + fit.intercept));
+          ctx.lineTo(xs.getPixelForValue(x1), ys.getPixelForValue(fit.slope * x1 + fit.intercept)); ctx.stroke(); ctx.restore();
+        }
+      };
+      var dot = function (label, data, col) { return { label: label, data: data, backgroundColor: col, borderColor: col, pointRadius: 3.6, pointHoverRadius: 5 }; };
+      upsert("base_" + m.key, m.canvas, { type: "scatter", plugins: [plugin],
+        data: { datasets: [dot("Baseline", pts.base, BASE_COL), dot("Between", pts.mid, "#9FB0B2"), dot("Recent", pts.recent, SILT)] },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.raw.x + ": " + fmtVal(m.kind, c.raw.y, 0); } } } },
+          scales: {
+            x: { type: "linear", min: Math.floor(B.start_year / 5) * 5 - 1, max: lastY + 2, grid: { display: false },
+              ticks: { stepSize: 10, callback: function (v) { return v % 10 === 0 ? v : ""; }, maxRotation: 0 } },
+            y: { grace: "8%", grid: { color: "#D5DEDD" }, ticks: { precision: 0, callback: function (v) { return m.kind === "date" ? doyLabel(v) : v; } },
+              title: { display: true, text: m.kind === "date" ? "date" : "days" } } } } });
+    });
+
+    // ---- comparison table
+    el("cmpTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Baseline</th><th>Since " + B.recent_start_year + "</th><th>Shift (recent − baseline), 95% CI</th><th>Mann–Whitney p</th><th>Recent years beyond the baseline 10–90% range</th><th>Trend within the baseline, per decade</th></tr>";
+    var unsteady = [];
+    el("cmpTable").querySelector("tbody").innerHTML = MEASURES.map(function (m) {
+      var c = bc[m.key];
+      if (!c || !c.baseline || !c.recent) return '<tr class="weak"><td>' + m.label + '</td><td colspan="6">Not enough data</td></tr>';
+      var cell = function (p, yrs) {
+        return '<span style="white-space:nowrap">' + fmtVal(m.kind, p.mean) + (p.sd == null ? "" : " ± " + fmt(p.sd, m.kind === "m3s" ? 0 : 1) + (m.kind === "date" || m.kind === "days" ? " d" : "")) + "</span>" +
+          "<small>n = " + p.n + (yrs ? ", " + p.years[0] + "–" + p.years[1] : "") + "</small>";
+      };
+      if (!c.enough) return '<tr class="weak"><td>' + m.label + "</td><td>" + cell(c.baseline, true) + "</td><td>" + cell(c.recent, true) + '</td><td colspan="4">Too few years in one period (need ' + B.min_years + ")</td></tr>";
+      var sh = c.shift, sig = sh.p < 0.05;
+      var word = sig ? (sh.shift > 0 ? m.pos : m.neg) : "no significant shift";
+      var exp = (0.1 * c.recent.n).toFixed(1);
+      var bt = c.baseline_trend, btxt = "–";
+      if (bt) {
+        var per = bt.slope * 10;
+        btxt = fmtDelta(m.kind, per) + " (p = " + (Math.max(bt.p, bt.p_adj) < 0.001 ? "<0.001" : fmt(Math.max(bt.p, bt.p_adj), 2)) + ")";
+        if (isSig(bt)) unsteady.push(m.label);
+      }
+      return "<tr><td>" + m.label + "</td><td>" + cell(c.baseline, true) + "</td><td>" + cell(c.recent, false) + '</td><td class="' + (sig ? "sig" : "") + '">' +
+        fmtDelta(m.kind, sh.shift) + "<small>" + fmtDelta(m.kind, sh.ci_low).replace(/ .*$/, "") + " to " + fmtDelta(m.kind, sh.ci_high).replace(/ .*$/, "") + "; " + word + "</small></td><td>" +
+        (sh.p < 0.001 ? "<0.001" : fmt(sh.p, 3)) + "</td><td>" + c.recent_above_p90 + " above, " + c.recent_below_p10 + " below<small>about " + exp + " of each expected by chance</small></td><td>" + btxt + "</td></tr>";
+    }).join("");
+
+    el("cmpNote").textContent = "Baseline: seasons from " + baseLbl + " in which both the start and the end were observed, so years with gaps near the reversals are left out. " +
+      "Shift is the Hodges–Lehmann estimate, the median of every recent-minus-baseline difference, and p is from a Mann–Whitney test; neither assumes a normal distribution. " +
+      "‘Beyond the baseline range’ counts recent years above the baseline’s 90th or below its 10th percentile. " +
+      (unsteady.length ? "Caution: the baseline itself shows a significant trend for " + unsteady.join(", ") + ", so it is not a steady reference for those measures. " : "") +
+      "A baseline is a reference period, not a record free of change: upstream dam building on the Mekong began in the 1990s, and older gauge records may differ in practice, datum or quality. Six measures are tested without correction for multiple tests.";
   }
 
   function renderYears(s) {
