@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from model import compute_row
-from trend_stats import mann_kendall, describe
+from trend_stats import mann_kendall, mann_whitney, hodges_lehmann, period_stats
 
 SECONDS_PER_DAY = 86400
 MIN_RUN_DAYS = 3  # a direction change must persist this long to count as a reversal
@@ -214,51 +214,89 @@ def season_timing(rows, min_days=20):
         if r["dir"] != "in":
             continue
         nxt = runs[i + 1] if i + 1 < len(runs) else None
+        prv = runs[i - 1] if i > 0 else None
+        # the start is "observed" only if we saw the outflow that preceded it, without a data gap
+        start_ok = bool(prv and prv["dir"] == "out" and (_d(r["start"]) - _d(prv["last"])).days <= GAP_DAYS)
         if nxt and nxt["dir"] == "out" and (_d(nxt["start"]) - _d(r["last"])).days <= GAP_DAYS:
-            end, ongoing = nxt["start"], False
+            end, ongoing, end_ok = nxt["start"], False, True
         elif nxt is None and r["last"] == last_date:
-            end, ongoing = None, True
+            end, ongoing, end_ok = None, True, False
         else:
-            end, ongoing = r["last"], False  # spell ended at a data gap
+            end, ongoing, end_ok = r["last"], False, False  # spell ended at a data gap: end not observed
         length = ((_d(end) if end else _d(r["last"])) - _d(r["start"])).days
         if not ongoing and length < min_days:
             continue
         y = r["start"][:4]
         if y not in best or length > best[y]["len"]:
-            best[y] = {"start": r["start"], "end": end, "ongoing": ongoing, "len": length}
+            best[y] = {"start": r["start"], "end": end, "ongoing": ongoing, "len": length,
+                       "start_ok": start_ok, "end_ok": end_ok}
     out = []
     for y, v in sorted(best.items()):
         out.append({"year": int(y), "to_in": v["start"], "to_in_doy": _doy(v["start"]),
                     "to_out": v["end"], "to_out_doy": _doy(v["end"]) if v["end"] else None,
-                    "ongoing": v["ongoing"],
+                    "ongoing": v["ongoing"], "start_ok": v["start_ok"], "end_ok": v["end_ok"],
                     "inflow_season_days": v["len"] if v["end"] else None})
     return out
 
 
+def timing_series(timing):
+    """Per-year values that were actually observed: a start counts only if the preceding outflow was seen,
+    an end only if the turn back to outflow was seen, a duration only if both were."""
+    return {
+        "start": [(x["year"], x["to_in_doy"]) for x in timing if x["to_in_doy"] and x["start_ok"]],
+        "end": [(x["year"], x["to_out_doy"]) for x in timing if x["to_out_doy"] and x["end_ok"]],
+        "duration": [(x["year"], x["inflow_season_days"]) for x in timing
+                     if x["inflow_season_days"] and x["start_ok"] and x["end_ok"]],
+    }
+
+
+def annual_series(annual_rows):
+    full = [a for a in annual_rows if a["days_with_data"] >= 330]   # complete years only
+    return {"inflow_km3": [(a["year"], a["inflow_km3"]) for a in full],
+            "outflow_km3": [(a["year"], a["outflow_km3"]) for a in full],
+            "peak_inflow_m3s": [(a["year"], a["peak_inflow_m3s"]) for a in full]}
+
+
+def _mk(series):
+    return mann_kendall([y for y, _ in series], [v for _, v in series])
+
+
 def long_term(annual_rows, timing):
-    """Mann-Kendall trend tests with Sen's slope (per year) for the annual series, and descriptive
-    statistics for the timing of the inflow season. Only years with 330+ days of data enter the
-    volume/peak series; the timing series use the longest-inflow-spell dates for each year."""
-    full = [a for a in annual_rows if a["days_with_data"] >= 330]
-    yrs = [a["year"] for a in full]
-    t = {
-        "years_used": yrs,
-        "inflow_km3_per_yr": mann_kendall(yrs, [a["inflow_km3"] for a in full]),
-        "outflow_km3_per_yr": mann_kendall(yrs, [a["outflow_km3"] for a in full]),
-        "peak_inflow_m3s_per_yr": mann_kendall(yrs, [a["peak_inflow_m3s"] for a in full]),
+    """Mann-Kendall trend tests with Sen's slope (per year) over the displayed period."""
+    ts, an = timing_series(timing), annual_series(annual_rows)
+    return {
+        "years_used": [y for y, _ in an["inflow_km3"]],
+        "inflow_km3_per_yr": _mk(an["inflow_km3"]),
+        "outflow_km3_per_yr": _mk(an["outflow_km3"]),
+        "peak_inflow_m3s_per_yr": _mk(an["peak_inflow_m3s"]),
+        "to_in_days_per_yr": _mk(ts["start"]),
+        "to_out_days_per_yr": _mk(ts["end"]),
+        "season_days_per_yr": _mk(ts["duration"]),
     }
-    ty = [x for x in timing if x["to_in_doy"]]
-    t["to_in_days_per_yr"] = mann_kendall([x["year"] for x in ty], [x["to_in_doy"] for x in ty])
-    to = [x for x in timing if x["to_out_doy"]]
-    t["to_out_days_per_yr"] = mann_kendall([x["year"] for x in to], [x["to_out_doy"] for x in to])
-    sd = [x for x in timing if x["inflow_season_days"]]
-    t["season_days_per_yr"] = mann_kendall([x["year"] for x in sd], [x["inflow_season_days"] for x in sd])
-    t["timing_stats"] = {
-        "start": describe([(x["year"], x["to_in_doy"]) for x in ty]),
-        "end": describe([(x["year"], x["to_out_doy"]) for x in to]),
-        "duration": describe([(x["year"], x["inflow_season_days"]) for x in sd]),
-    }
-    return t
+
+
+def compare_periods(series, base_years, recent_years, min_n=8):
+    """Compare a baseline period with a recent period for one yearly series [(year, value)].
+    Reports each period's mean/SD, the Hodges-Lehmann shift (recent - baseline) with 95% CI,
+    a Mann-Whitney p-value, how many recent years fall beyond the baseline 10th-90th percentile range,
+    and the trend within the baseline itself (a check that the baseline is steady)."""
+    b = [(y, v) for y, v in series if base_years[0] <= y <= base_years[1]]
+    r = [(y, v) for y, v in series if recent_years[0] <= y <= recent_years[1]]
+    bv, rv = [v for _, v in b], [v for _, v in r]
+    out = {"baseline": period_stats(bv), "recent": period_stats(rv), "enough": len(bv) >= min_n and len(rv) >= min_n}
+    if b:
+        out["baseline"]["years"] = [b[0][0], b[-1][0]]
+    if r:
+        out["recent"]["years"] = [r[0][0], r[-1][0]]
+    out["shift"] = None
+    if out["enough"]:
+        hl = hodges_lehmann(bv, rv)
+        hl.update({"mean_diff": round(out["recent"]["mean"] - out["baseline"]["mean"], 2), "p": round(mann_whitney(bv, rv), 4)})
+        out["shift"] = hl
+        out["recent_above_p90"] = sum(1 for v in rv if v > out["baseline"]["p90"])
+        out["recent_below_p10"] = sum(1 for v in rv if v < out["baseline"]["p10"])
+        out["baseline_trend"] = _mk(b)
+    return out
 
 
 def write_flows(rows, path):
@@ -316,7 +354,21 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
         "reversals": events,
         "annual": annual(rows),
         "seasonal": seasonal(rows),
-        "reversal_timing": season_timing(rows, cfg.get("min_season_days", 20)),
     }
+    # Season timing and baseline comparison use the FULL record; the website's charts start at display_start
+    season_all = season_timing(rows_all, cfg.get("min_season_days", 20))
+    disp_year = int(ds[:4]) if ds else (int(rows[0]["date"][:4]) if rows else 0)
+    summary["reversal_timing"] = [t for t in season_all if t["year"] >= disp_year]
     summary["long_term"] = long_term(summary["annual"], summary["reversal_timing"])
+
+    annual_all = annual(rows_all)
+    b0, b1 = int(cfg.get("baseline_start", "1900")[:4]), int(cfg.get("baseline_end", str(disp_year - 1))[:4])
+    min_n = cfg.get("min_baseline_years", 8)
+    series = {**timing_series(season_all), **annual_series(annual_all)}
+    summary["baseline"] = {"start_year": b0, "end_year": b1, "recent_start_year": disp_year, "min_years": min_n}
+    summary["baseline_comparison"] = {k: compare_periods(v, (b0, b1), (disp_year, 9999), min_n) for k, v in series.items()}
+    summary["season_history"] = [{"year": t["year"], "start": t["to_in_doy"] if t["start_ok"] else None,
+                                  "end": t["to_out_doy"] if t["end_ok"] else None,
+                                  "duration": t["inflow_season_days"] if (t["start_ok"] and t["end_ok"]) else None}
+                                 for t in season_all]
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))

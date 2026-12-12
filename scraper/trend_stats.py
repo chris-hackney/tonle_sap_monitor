@@ -120,3 +120,55 @@ def describe(pairs, window=10):
         out.update({"first_mean": round(mean(b for _, b in first), 1), "first_years": [first[0][0], first[-1][0]],
                     "last_mean": round(mean(b for _, b in last), 1), "last_years": [last[0][0], last[-1][0]]})
     return out
+
+
+def quantile(vals, p):
+    """Linear-interpolation quantile (same convention as numpy's default)."""
+    v = sorted(vals)
+    if not v:
+        return None
+    k = (len(v) - 1) * p
+    lo = int(k)
+    hi = min(lo + 1, len(v) - 1)
+    return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+
+def mann_whitney(a, b):
+    """Two-sided Mann-Whitney U (Wilcoxon rank-sum) test, normal approximation with tie and
+    continuity corrections. Returns the p-value, or None if either sample is empty."""
+    n, m = len(a), len(b)
+    if n == 0 or m == 0:
+        return None
+    allv = list(a) + list(b)
+    ranks = _ranks(allv)
+    u1 = sum(ranks[:n]) - n * (n + 1) / 2
+    big_n = n + m
+    ties = sum(t ** 3 - t for t in Counter(allv).values())
+    var = n * m / 12.0 * ((big_n + 1) - ties / (big_n * (big_n - 1)))
+    if var <= 0:
+        return 1.0
+    z = (abs(u1 - n * m / 2.0) - 0.5) / math.sqrt(var)
+    return min(1.0, 2 * _norm_sf(max(z, 0.0)))
+
+
+def hodges_lehmann(a, b):
+    """Shift of sample b relative to sample a: the median of all pairwise differences (b_j - a_i), with a
+    ~95% confidence interval from the rank-sum distribution (Hollander & Wolfe). Positive = b is higher."""
+    n, m = len(a), len(b)
+    if n == 0 or m == 0:
+        return None
+    d = sorted(y - x for x in a for y in b)
+    nm = n * m
+    c = int(math.floor(nm / 2.0 - Z975 * math.sqrt(nm * (n + m + 1) / 12.0)))
+    c = max(c, 1)
+    return {"shift": round(median(d), 3), "ci_low": round(d[c - 1], 3), "ci_high": round(d[nm - c], 3)}
+
+
+def period_stats(vals):
+    """n, mean, median, sample SD and 10th/90th percentiles of a list of values."""
+    vals = [v for v in vals if v is not None]
+    if not vals:
+        return None
+    return {"n": len(vals), "mean": round(mean(vals), 2), "median": round(median(vals), 2),
+            "sd": round(stdev(vals), 2) if len(vals) > 1 else None,
+            "p10": round(quantile(vals, 0.1), 2), "p90": round(quantile(vals, 0.9), 2)}
