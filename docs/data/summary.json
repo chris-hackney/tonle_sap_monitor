@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T09:33:49Z",
+ "generated_at": "2026-12-12T18:20:53Z",
  "empty": false,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -4134,34 +4134,138 @@
    2026
   ],
   "inflow_km3_per_yr": {
-   "slope": -0.978,
-   "r2": 0.498,
-   "n": 26
+   "n": 26,
+   "tau": -0.538,
+   "s": -175,
+   "z": -3.835,
+   "p": 0.0001,
+   "p_adj": 0.0001,
+   "slope": -0.9822,
+   "ci_low": -1.411,
+   "ci_high": -0.6276,
+   "intercept": 2008.057
   },
   "outflow_km3_per_yr": {
-   "slope": -0.989,
-   "r2": 0.197,
-   "n": 26
+   "n": 26,
+   "tau": -0.286,
+   "s": -93,
+   "z": -2.028,
+   "p": 0.0426,
+   "p_adj": 0.0426,
+   "slope": -1.005,
+   "ci_low": -1.9035,
+   "ci_high": -0.035,
+   "intercept": 2091.39
   },
   "peak_inflow_m3s_per_yr": {
-   "slope": -54.733,
-   "r2": 0.103,
-   "n": 26
+   "n": 26,
+   "tau": -0.218,
+   "s": -71,
+   "z": -1.543,
+   "p": 0.1229,
+   "p_adj": 0.1229,
+   "slope": -57.5217,
+   "ci_low": -137.1667,
+   "ci_high": 15.0,
+   "intercept": 124333.261
   },
   "to_in_days_per_yr": {
-   "slope": 1.595,
-   "r2": 0.21,
-   "n": 27
+   "n": 27,
+   "tau": 0.365,
+   "s": 128,
+   "z": 2.648,
+   "p": 0.0081,
+   "p_adj": 0.0008,
+   "slope": 1.7083,
+   "ci_low": 0.4,
+   "ci_high": 3.2,
+   "intercept": -3274.083
   },
   "to_out_days_per_yr": {
-   "slope": -0.814,
-   "r2": 0.102,
-   "n": 27
+   "n": 27,
+   "tau": -0.262,
+   "s": -91,
+   "z": -1.88,
+   "p": 0.0601,
+   "p_adj": 0.0601,
+   "slope": -1.0,
+   "ci_low": -1.875,
+   "ci_high": 0.0,
+   "intercept": 2261.0
   },
   "season_days_per_yr": {
-   "slope": -2.41,
-   "r2": 0.455,
-   "n": 27
+   "n": 27,
+   "tau": -0.468,
+   "s": -164,
+   "z": -3.399,
+   "p": 0.0007,
+   "p_adj": 0.0007,
+   "slope": -2.4118,
+   "ci_low": -3.4444,
+   "ci_high": -1.375,
+   "intercept": 4933.412
+  },
+  "timing_stats": {
+   "start": {
+    "n": 27,
+    "mean": 172.1,
+    "median": 174,
+    "sd": 27.6,
+    "min": 135,
+    "min_year": 2008,
+    "max": 222,
+    "max_year": 2022,
+    "first_mean": 161.7,
+    "first_years": [
+     2000,
+     2009
+    ],
+    "last_mean": 191.3,
+    "last_years": [
+     2017,
+     2026
+    ]
+   },
+   "end": {
+    "n": 27,
+    "mean": 247.6,
+    "median": 249,
+    "sd": 20.3,
+    "min": 206,
+    "min_year": 2012,
+    "max": 276,
+    "max_year": 2007,
+    "first_mean": 256.6,
+    "first_years": [
+     2000,
+     2009
+    ],
+    "last_mean": 243.9,
+    "last_years": [
+     2017,
+     2026
+    ]
+   },
+   "duration": {
+    "n": 27,
+    "mean": 75.4,
+    "median": 71,
+    "sd": 28.4,
+    "min": 20,
+    "min_year": 2022,
+    "max": 133,
+    "max_year": 2011,
+    "first_mean": 94.9,
+    "first_years": [
+     2000,
+     2009
+    ],
+    "last_mean": 52.6,
+    "last_years": [
+     2017,
+     2026
+    ]
+   }
   }
  }
 }
