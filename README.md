@@ -52,6 +52,15 @@ change in a gauge's record will show up as a false trend.
 - **El Niño years:** the list is `EL_NINO` near the top of the season chart code in `docs/app.js` (from NOAA CPC's
   ONI table). Edit it if NOAA revises its record; 2026 is provisional.
 
+## Trend statistics
+
+The long-term table uses the **Mann–Kendall test** (rank-based, no normality assumption, tie-corrected) with
+**Sen's slope** and its 95% confidence interval, in `scraper/trend_stats.py`. A p-value adjusted for serial
+correlation (Hamed & Rao 1998) is reported alongside, and a trend counts as significant only if both are below 0.05.
+The code is pure Python and was checked against `pymannkendall` and `scipy.stats.theilslopes`. The season chart's dashed
+lines are Sen's lines. Descriptive statistics (mean, median, SD, earliest/latest, first-vs-last ten years) are computed
+for start, end and duration. The six measures are tested without a multiple-comparison correction.
+
 ## Set-up
 
 1. Create a repo, push this folder (GitHub Desktop is easiest; the web uploader drops hidden folders).
