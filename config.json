@@ -34,5 +34,8 @@
   "api_query": "sd={start}&ed={end}",
   "api_start": "1900-01-01",
   "display_start": "2000-01-01",
-  "min_season_days": 20
+  "min_season_days": 20,
+  "baseline_start": "1960-01-01",
+  "baseline_end": "1999-12-31",
+  "min_baseline_years": 8
 }

@@ -61,6 +61,17 @@ The code is pure Python and was checked against `pymannkendall` and `scipy.stats
 lines are Sen's lines. Descriptive statistics (mean, median, SD, earliest/latest, first-vs-last ten years) are computed
 for start, end and duration. The six measures are tested without a multiple-comparison correction.
 
+## Baseline comparison
+
+`config.json` defines a reference period (`baseline_start`, `baseline_end`, currently 1960-01-01 to 1999-12-31) and the
+recent period (`display_start` onward). Season start, end and duration are worked out for **every** year on record, and a
+year contributes to a statistic only if that quantity was actually observed: a start counts only if the outflow before it
+was seen without a data gap, an end only if the turn back to outflow was seen. Each period is summarised (mean, SD,
+percentiles), and the recent years are compared with the baseline using the Hodges-Lehmann shift (median of all
+recent-minus-baseline differences) with a 95% CI and a Mann-Whitney test. The page also counts recent years beyond the
+baseline's 10th-90th percentile range and tests for a trend *within* the baseline as a steadiness check. At least
+`min_baseline_years` (8) well-observed years are needed in each period, otherwise the page says so.
+
 ## Set-up
 
 1. Create a repo, push this folder (GitHub Desktop is easiest; the web uploader drops hidden folders).
