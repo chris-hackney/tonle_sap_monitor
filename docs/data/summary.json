@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T18:20:53Z",
+ "generated_at": "2026-12-12T18:38:51Z",
  "empty": false,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -3867,6 +3867,8 @@
    "to_out": "2000-08-12",
    "to_out_doy": 224,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 87
   },
   {
@@ -3876,6 +3878,8 @@
    "to_out": "2001-09-10",
    "to_out_doy": 253,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 112
   },
   {
@@ -3885,6 +3889,8 @@
    "to_out": "2002-09-19",
    "to_out_doy": 262,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 116
   },
   {
@@ -3894,6 +3900,8 @@
    "to_out": "2003-10-01",
    "to_out_doy": 274,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 100
   },
   {
@@ -3903,6 +3911,8 @@
    "to_out": "2004-09-28",
    "to_out_doy": 271,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 70
   },
   {
@@ -3912,6 +3922,8 @@
    "to_out": "2005-09-29",
    "to_out_doy": 272,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 101
   },
   {
@@ -3921,6 +3933,8 @@
    "to_out": "2006-09-08",
    "to_out_doy": 251,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 99
   },
   {
@@ -3930,6 +3944,8 @@
    "to_out": "2007-10-03",
    "to_out_doy": 276,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 61
   },
   {
@@ -3939,6 +3955,8 @@
    "to_out": "2008-09-02",
    "to_out_doy": 245,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 110
   },
   {
@@ -3948,6 +3966,8 @@
    "to_out": "2009-08-26",
    "to_out_doy": 238,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 93
   },
   {
@@ -3957,6 +3977,8 @@
    "to_out": "2010-09-29",
    "to_out_doy": 272,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 89
   },
   {
@@ -3966,6 +3988,8 @@
    "to_out": "2011-09-29",
    "to_out_doy": 272,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 133
   },
   {
@@ -3975,6 +3999,8 @@
    "to_out": "2012-07-25",
    "to_out_doy": 206,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 62
   },
   {
@@ -3984,6 +4010,8 @@
    "to_out": "2013-09-06",
    "to_out_doy": 249,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 102
   },
   {
@@ -3993,6 +4021,8 @@
    "to_out": "2014-08-22",
    "to_out_doy": 234,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 70
   },
   {
@@ -4002,6 +4032,8 @@
    "to_out": "2015-08-24",
    "to_out_doy": 236,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 42
   },
   {
@@ -4011,6 +4043,8 @@
    "to_out": "2016-07-29",
    "to_out_doy": 210,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 63
   },
   {
@@ -4020,6 +4054,8 @@
    "to_out": "2017-08-22",
    "to_out_doy": 234,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 43
   },
   {
@@ -4029,6 +4065,8 @@
    "to_out": "2018-09-10",
    "to_out_doy": 253,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 71
   },
   {
@@ -4038,6 +4076,8 @@
    "to_out": "2019-09-28",
    "to_out_doy": 271,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 59
   },
   {
@@ -4047,6 +4087,8 @@
    "to_out": "2020-09-08",
    "to_out_doy": 251,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 76
   },
   {
@@ -4056,6 +4098,8 @@
    "to_out": "2021-08-15",
    "to_out_doy": 227,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 32
   },
   {
@@ -4065,6 +4109,8 @@
    "to_out": "2022-08-30",
    "to_out_doy": 242,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 20
   },
   {
@@ -4074,6 +4120,8 @@
    "to_out": "2023-08-26",
    "to_out_doy": 238,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 39
   },
   {
@@ -4083,6 +4131,8 @@
    "to_out": "2024-08-18",
    "to_out_doy": 230,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 52
   },
   {
@@ -4092,6 +4142,8 @@
    "to_out": "2025-08-14",
    "to_out_doy": 226,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 78
   },
   {
@@ -4101,6 +4153,8 @@
    "to_out": "2026-09-24",
    "to_out_doy": 267,
    "ongoing": false,
+   "start_ok": true,
+   "end_ok": true,
    "inflow_season_days": 56
   }
  ],
@@ -4204,68 +4258,446 @@
    "ci_low": -3.4444,
    "ci_high": -1.375,
    "intercept": 4933.412
-  },
-  "timing_stats": {
-   "start": {
+  }
+ },
+ "baseline": {
+  "start_year": 1960,
+  "end_year": 1999,
+  "recent_start_year": 2000,
+  "min_years": 8
+ },
+ "baseline_comparison": {
+  "start": {
+   "baseline": {
+    "n": 9,
+    "mean": 180.89,
+    "median": 176,
+    "sd": 27.8,
+    "p10": 155.2,
+    "p90": 214.4,
+    "years": [
+     1960,
+     1999
+    ]
+   },
+   "recent": {
     "n": 27,
-    "mean": 172.1,
+    "mean": 172.15,
     "median": 174,
     "sd": 27.6,
-    "min": 135,
-    "min_year": 2008,
-    "max": 222,
-    "max_year": 2022,
-    "first_mean": 161.7,
-    "first_years": [
+    "p10": 140.2,
+    "p90": 211.4,
+    "years": [
      2000,
-     2009
-    ],
-    "last_mean": 191.3,
-    "last_years": [
-     2017,
      2026
     ]
    },
-   "end": {
-    "n": 27,
-    "mean": 247.6,
-    "median": 249,
-    "sd": 20.3,
-    "min": 206,
-    "min_year": 2012,
-    "max": 276,
-    "max_year": 2007,
-    "first_mean": 256.6,
-    "first_years": [
-     2000,
-     2009
-    ],
-    "last_mean": 243.9,
-    "last_years": [
-     2017,
-     2026
-    ]
+   "enough": true,
+   "shift": {
+    "shift": -12,
+    "ci_low": -30,
+    "ci_high": 15,
+    "mean_diff": -8.74,
+    "p": 0.4429
    },
-   "duration": {
-    "n": 27,
-    "mean": 75.4,
-    "median": 71,
-    "sd": 28.4,
-    "min": 20,
-    "min_year": 2022,
-    "max": 133,
-    "max_year": 2011,
-    "first_mean": 94.9,
-    "first_years": [
-     2000,
-     2009
-    ],
-    "last_mean": 52.6,
-    "last_years": [
-     2017,
-     2026
-    ]
+   "recent_above_p90": 2,
+   "recent_below_p10": 11,
+   "baseline_trend": {
+    "n": 9,
+    "tau": -0.222,
+    "s": -8,
+    "z": -0.73,
+    "p": 0.4655,
+    "p_adj": 0.4655,
+    "slope": -0.7128,
+    "ci_low": -10.0,
+    "ci_high": 1.0909,
+    "intercept": 1592.608
    }
+  },
+  "end": {
+   "baseline": {
+    "n": 8,
+    "mean": 230,
+    "median": 237.0,
+    "sd": 31.62,
+    "p10": 194.1,
+    "p90": 260.6,
+    "years": [
+     1961,
+     1999
+    ]
+   },
+   "recent": {
+    "n": 27,
+    "mean": 247.56,
+    "median": 249,
+    "sd": 20.27,
+    "p10": 225.2,
+    "p90": 272.0,
+    "years": [
+     2000,
+     2026
+    ]
+   },
+   "enough": true,
+   "shift": {
+    "shift": 18.0,
+    "ci_low": -6,
+    "ci_high": 40,
+    "mean_diff": 17.56,
+    "p": 0.2084
+   },
+   "recent_above_p90": 9,
+   "recent_below_p10": 0,
+   "baseline_trend": {
+    "n": 8,
+    "tau": 0.286,
+    "s": 8,
+    "z": 0.866,
+    "p": 0.3865,
+    "p_adj": 0.3865,
+    "slope": 0.8824,
+    "ci_low": -1.8571,
+    "ci_high": 8.5,
+    "intercept": -1502.676
+   }
+  },
+  "duration": {
+   "baseline": {
+    "n": 7,
+    "mean": 46.43,
+    "median": 40,
+    "sd": 15.06,
+    "p10": 34.8,
+    "p90": 62.2,
+    "years": [
+     1961,
+     1999
+    ]
+   },
+   "recent": {
+    "n": 27,
+    "mean": 75.41,
+    "median": 71,
+    "sd": 28.36,
+    "p10": 40.8,
+    "p90": 110.8,
+    "years": [
+     2000,
+     2026
+    ]
+   },
+   "enough": false,
+   "shift": null
+  },
+  "inflow_km3": {
+   "baseline": {
+    "n": 5,
+    "mean": 23.8,
+    "median": 25.44,
+    "sd": 4.03,
+    "p10": 19.33,
+    "p90": 27.14,
+    "years": [
+     1961,
+     1999
+    ]
+   },
+   "recent": {
+    "n": 26,
+    "mean": 32.63,
+    "median": 33.36,
+    "sd": 11.16,
+    "p10": 19.19,
+    "p90": 47.45,
+    "years": [
+     2000,
+     2026
+    ]
+   },
+   "enough": false,
+   "shift": null
+  },
+  "outflow_km3": {
+   "baseline": {
+    "n": 5,
+    "mean": 82.42,
+    "median": 85.27,
+    "sd": 10.77,
+    "p10": 71.4,
+    "p90": 92.21,
+    "years": [
+     1961,
+     1999
+    ]
+   },
+   "recent": {
+    "n": 26,
+    "mean": 65.21,
+    "median": 66.01,
+    "sd": 17.94,
+    "p10": 42.48,
+    "p90": 86.69,
+    "years": [
+     2000,
+     2026
+    ]
+   },
+   "enough": false,
+   "shift": null
+  },
+  "peak_inflow_m3s": {
+   "baseline": {
+    "n": 5,
+    "mean": 7854,
+    "median": 8197,
+    "sd": 1181.9,
+    "p10": 6681.2,
+    "p90": 8678.4,
+    "years": [
+     1961,
+     1999
+    ]
+   },
+   "recent": {
+    "n": 26,
+    "mean": 8505.15,
+    "median": 8645.5,
+    "sd": 1371.81,
+    "p10": 6421.0,
+    "p90": 10290.0,
+    "years": [
+     2000,
+     2026
+    ]
+   },
+   "enough": false,
+   "shift": null
   }
- }
+ },
+ "season_history": [
+  {
+   "year": 1960,
+   "start": 213,
+   "end": null,
+   "duration": null
+  },
+  {
+   "year": 1961,
+   "start": 160,
+   "end": 198,
+   "duration": 38
+  },
+  {
+   "year": 1962,
+   "start": 194,
+   "end": 233,
+   "duration": 39
+  },
+  {
+   "year": 1963,
+   "start": 165,
+   "end": 241,
+   "duration": 76
+  },
+  {
+   "year": 1964,
+   "start": 220,
+   "end": 250,
+   "duration": 30
+  },
+  {
+   "year": 1965,
+   "start": 163,
+   "end": 203,
+   "duration": 40
+  },
+  {
+   "year": 1996,
+   "start": 201,
+   "end": 254,
+   "duration": 53
+  },
+  {
+   "year": 1997,
+   "start": 176,
+   "end": null,
+   "duration": null
+  },
+  {
+   "year": 1998,
+   "start": null,
+   "end": 276,
+   "duration": null
+  },
+  {
+   "year": 1999,
+   "start": 136,
+   "end": 185,
+   "duration": 49
+  },
+  {
+   "year": 2000,
+   "start": 137,
+   "end": 224,
+   "duration": 87
+  },
+  {
+   "year": 2001,
+   "start": 141,
+   "end": 253,
+   "duration": 112
+  },
+  {
+   "year": 2002,
+   "start": 146,
+   "end": 262,
+   "duration": 116
+  },
+  {
+   "year": 2003,
+   "start": 174,
+   "end": 274,
+   "duration": 100
+  },
+  {
+   "year": 2004,
+   "start": 201,
+   "end": 271,
+   "duration": 70
+  },
+  {
+   "year": 2005,
+   "start": 171,
+   "end": 272,
+   "duration": 101
+  },
+  {
+   "year": 2006,
+   "start": 152,
+   "end": 251,
+   "duration": 99
+  },
+  {
+   "year": 2007,
+   "start": 215,
+   "end": 276,
+   "duration": 61
+  },
+  {
+   "year": 2008,
+   "start": 135,
+   "end": 245,
+   "duration": 110
+  },
+  {
+   "year": 2009,
+   "start": 145,
+   "end": 238,
+   "duration": 93
+  },
+  {
+   "year": 2010,
+   "start": 183,
+   "end": 272,
+   "duration": 89
+  },
+  {
+   "year": 2011,
+   "start": 139,
+   "end": 272,
+   "duration": 133
+  },
+  {
+   "year": 2012,
+   "start": 144,
+   "end": 206,
+   "duration": 62
+  },
+  {
+   "year": 2013,
+   "start": 147,
+   "end": 249,
+   "duration": 102
+  },
+  {
+   "year": 2014,
+   "start": 164,
+   "end": 234,
+   "duration": 70
+  },
+  {
+   "year": 2015,
+   "start": 194,
+   "end": 236,
+   "duration": 42
+  },
+  {
+   "year": 2016,
+   "start": 147,
+   "end": 210,
+   "duration": 63
+  },
+  {
+   "year": 2017,
+   "start": 191,
+   "end": 234,
+   "duration": 43
+  },
+  {
+   "year": 2018,
+   "start": 182,
+   "end": 253,
+   "duration": 71
+  },
+  {
+   "year": 2019,
+   "start": 212,
+   "end": 271,
+   "duration": 59
+  },
+  {
+   "year": 2020,
+   "start": 175,
+   "end": 251,
+   "duration": 76
+  },
+  {
+   "year": 2021,
+   "start": 195,
+   "end": 227,
+   "duration": 32
+  },
+  {
+   "year": 2022,
+   "start": 222,
+   "end": 242,
+   "duration": 20
+  },
+  {
+   "year": 2023,
+   "start": 199,
+   "end": 238,
+   "duration": 39
+  },
+  {
+   "year": 2024,
+   "start": 178,
+   "end": 230,
+   "duration": 52
+  },
+  {
+   "year": 2025,
+   "start": 148,
+   "end": 226,
+   "duration": 78
+  },
+  {
+   "year": 2026,
+   "start": 211,
+   "end": 267,
+   "duration": 56
+  }
+ ]
 }
