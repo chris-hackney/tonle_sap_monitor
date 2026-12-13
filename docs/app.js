@@ -387,19 +387,23 @@
   }
   function fmtDelta(kind, x, d) {
     var u = kind === "date" || kind === "days" ? " d" : kind === "km3" ? " km³" : " m³/s";
-    var dec = kind === "m3s" ? 0 : 1;
-    return (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), d == null ? dec : d) + u;
+    var dec = d == null ? (kind === "m3s" ? 0 : 1) : d;
+    var zero = Math.abs(x) < 0.5 * Math.pow(10, -dec);          // rounds to 0.0: show no sign
+    return (zero ? "" : x > 0 ? "+" : "−") + fmt(Math.abs(x), dec) + u;
   }
 
   function renderBaseline(s) {
     var bc = s.baseline_comparison, B = s.baseline, hist = s.season_history || [];
     var blk = el("h-base").parentNode, panels = el("basePanels");
-    if (!bc || !B) { el("h-base").hidden = true; el("baseSummary").hidden = true; panels.hidden = true; el("cmpTable").parentNode.hidden = true; el("cmpNote").hidden = true; return; }
+    if (!bc || !B) { el("h-base").hidden = true; el("baseSummary").hidden = true; panels.hidden = true; el("cmpTable").parentNode.hidden = true; el("cmpNote").hidden = true; el("cmpCoverage").hidden = true; el("cpTable").parentNode.hidden = true; el("cpNote").hidden = true; return; }
     var main = bc.start, ok = main && main.enough;
     var lastY = hist.length ? hist[hist.length - 1].year : B.recent_start_year;
     var baseLbl = main && main.baseline ? main.baseline.years[0] + "–" + main.baseline.years[1] : B.start_year + "–" + B.end_year;
-    el("lgBase").textContent = "Baseline years (" + baseLbl + ")";
-    el("lgRecent").textContent = "Years since " + B.recent_start_year;
+    el("lgBase").textContent = "Baseline years (" + B.start_year + "–" + B.end_year + ")";
+    el("lgRecent").textContent = "Comparison years (" + B.recent_start_year + " onward)";
+    el("h-base").textContent = "Recent years against the " + B.start_year + "–" + B.end_year + " baseline";
+    var dispY = parseInt((s.first_date || String(B.recent_start_year)).slice(0, 4), 10);
+    el("lgSen").textContent = "Sen’s-slope trend, " + dispY + " onward (as in the trend table)";
 
     // ---- summary sentence
     if (!ok) {
@@ -423,7 +427,7 @@
       var fit = (s.long_term || {})[m.fit], pts = { base: [], recent: [], mid: [] };
       hist.forEach(function (h) {
         var v = h[m.key]; if (v == null) return;
-        (h.year <= B.end_year ? pts.base : h.year >= B.recent_start_year ? pts.recent : pts.mid).push({ x: h.year, y: v });
+        (h.year >= B.start_year && h.year <= B.end_year ? pts.base : h.year >= B.recent_start_year ? pts.recent : pts.mid).push({ x: h.year, y: v });
       });
       var bm = c.baseline.mean, bsd = c.baseline.sd || 0;
       var plugin = {
@@ -436,14 +440,28 @@
           ctx.fillRect(a.left, top, a.right - a.left, bot - top);
           ctx.setLineDash([6, 4]); ctx.strokeStyle = BASE_COL; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.moveTo(a.left, ys.getPixelForValue(bm)); ctx.lineTo(a.right, ys.getPixelForValue(bm)); ctx.stroke();
-          var xd = xs.getPixelForValue(B.recent_start_year - 0.5);
-          ctx.setLineDash([2, 3]); ctx.strokeStyle = "#9FB0B2"; ctx.beginPath(); ctx.moveTo(xd, a.top); ctx.lineTo(xd, a.bottom); ctx.stroke();
+          ctx.setLineDash([2, 3]); ctx.strokeStyle = "#9FB0B2";
+          [B.start_year - 0.5, B.recent_start_year - 0.5].forEach(function (yr) { var xv = xs.getPixelForValue(yr); ctx.beginPath(); ctx.moveTo(xv, a.top); ctx.lineTo(xv, a.bottom); ctx.stroke(); });
+          var cp = (s.changepoints || {})[m.key];
+          if (cp && cp.p < 0.05) {
+            var xc = xs.getPixelForValue(cp.year - 0.5);
+            ctx.setLineDash([]); ctx.strokeStyle = "#B3261E"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(xc, a.top); ctx.lineTo(xc, a.bottom); ctx.stroke();
+          }
           ctx.restore();
         },
         afterDatasetsDraw: function (chart) {
-          if (!fit || !pts.recent.length) return;
+          var cp = (s.changepoints || {})[m.key];
+          if (cp && cp.p < 0.05) {            // label drawn last so no data point hides it
+            var c2 = chart.ctx, a2 = chart.chartArea, xc = chart.scales.x.getPixelForValue(cp.year - 0.5);
+            var label = "change point " + cp.year;
+            c2.save(); c2.font = "600 11px 'Public Sans', sans-serif"; c2.textBaseline = "top";
+            var tw = c2.measureText(label).width, right = xc + tw + 12 > a2.right, bx = right ? xc - tw - 10 : xc + 3;
+            c2.fillStyle = "#B3261E"; c2.textAlign = "left"; c2.fillText(label, bx + 4, a2.top - 15); c2.restore();
+          }
+          if (!fit) return;
           var xs = chart.scales.x, ys = chart.scales.y, ctx = chart.ctx;
-          var x0 = pts.recent[0].x, x1 = pts.recent[pts.recent.length - 1].x;
+          var x0 = dispY, x1 = lastY;
           ctx.save(); ctx.lineWidth = 2.4; ctx.strokeStyle = isSig(fit) ? "#12262B" : "rgba(18,38,43,.35)";
           ctx.beginPath(); ctx.moveTo(xs.getPixelForValue(x0), ys.getPixelForValue(fit.slope * x0 + fit.intercept));
           ctx.lineTo(xs.getPixelForValue(x1), ys.getPixelForValue(fit.slope * x1 + fit.intercept)); ctx.stroke(); ctx.restore();
@@ -452,17 +470,17 @@
       var dot = function (label, data, col) { return { label: label, data: data, backgroundColor: col, borderColor: col, pointRadius: 3.6, pointHoverRadius: 5 }; };
       upsert("base_" + m.key, m.canvas, { type: "scatter", plugins: [plugin],
         data: { datasets: [dot("Baseline", pts.base, BASE_COL), dot("Between", pts.mid, "#9FB0B2"), dot("Recent", pts.recent, SILT)] },
-        options: { responsive: true, maintainAspectRatio: false,
+        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18 } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.raw.x + ": " + fmtVal(m.kind, c.raw.y, 0); } } } },
           scales: {
-            x: { type: "linear", min: Math.floor(B.start_year / 5) * 5 - 1, max: lastY + 2, grid: { display: false },
+            x: { type: "linear", min: Math.floor((B.start_year - 5) / 5) * 5 - 1, max: lastY + 2, grid: { display: false },
               ticks: { stepSize: 10, callback: function (v) { return v % 10 === 0 ? v : ""; }, maxRotation: 0 } },
             y: { grace: "8%", grid: { color: "#D5DEDD" }, ticks: { precision: 0, callback: function (v) { return m.kind === "date" ? doyLabel(v) : v; } },
               title: { display: true, text: m.kind === "date" ? "date" : "days" } } } } });
     });
 
     // ---- comparison table
-    el("cmpTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Baseline</th><th>Since " + B.recent_start_year + "</th><th>Shift (recent − baseline), 95% CI</th><th>Mann–Whitney p</th><th>Recent years beyond the baseline 10–90% range</th><th>Trend within the baseline, per decade</th></tr>";
+    el("cmpTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Baseline</th><th>Comparison, " + B.recent_start_year + " onward</th><th>Shift (recent − baseline), 95% CI</th><th>Mann–Whitney p</th><th>Recent years beyond the baseline 10–90% range</th><th>Trend within the baseline, per decade</th></tr>";
     var unsteady = [];
     el("cmpTable").querySelector("tbody").innerHTML = MEASURES.map(function (m) {
       var c = bc[m.key];
@@ -486,11 +504,34 @@
         (sh.p < 0.001 ? "<0.001" : fmt(sh.p, 3)) + "</td><td>" + c.recent_above_p90 + " above, " + c.recent_below_p10 + " below<small>about " + exp + " of each expected by chance</small></td><td>" + btxt + "</td></tr>";
     }).join("");
 
-    el("cmpNote").textContent = "Baseline: seasons from " + baseLbl + " in which both the start and the end were observed, so years with gaps near the reversals are left out. " +
+    var have = {}; hist.forEach(function (h) { if (h.duration != null) have[h.year] = true; });
+    var miss = function (a, b) { var o = []; for (var y = a; y <= b; y++) if (!have[y]) o.push(y); return o; };
+    var mb = miss(B.start_year, B.end_year), mr = miss(B.recent_start_year, lastY);
+    var list = function (a) { return a.length ? a.join(", ") : "none"; };
+    el("cmpCoverage").textContent = "Years without a fully observed season (left out of the statistics): baseline " + B.start_year + "–" + B.end_year + ": " + list(mb) +
+      " (" + (B.end_year - B.start_year + 1 - mb.length) + " of " + (B.end_year - B.start_year + 1) + " years usable); comparison " + B.recent_start_year + "–" + lastY + ": " + list(mr) + ".";
+
+    // ---- Pettitt change-point table
+    var cps = s.changepoints || {}, sigInBase = [];
+    el("cpTable").querySelector("thead").innerHTML = "<tr><th>Measure</th><th>Most likely change point<small>first year of the new level</small></th><th>Pettitt p</th><th>Average before</th><th>Average after</th><th>Change</th><th>Years tested</th></tr>";
+    el("cpTable").querySelector("tbody").innerHTML = MEASURES.map(function (m) {
+      var c = cps[m.key];
+      if (!c) return '<tr class="weak"><td>' + m.label + '</td><td colspan="6">Fewer than 10 observed years</td></tr>';
+      var sig = c.p < 0.05, diff = c.after.mean - c.before.mean;
+      if (sig && c.year > B.start_year && c.year <= B.end_year) sigInBase.push(m.label + " (" + c.year + ")");
+      return '<tr class="' + (sig ? "" : "weak") + '"><td>' + m.label + '</td><td class="' + (sig ? "sig" : "") + '">' + c.year +
+        '<small>' + (sig ? "supported" : "best candidate only, not significant") + '</small></td><td>' + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + "</td><td>" +
+        fmtVal(m.kind, c.before.mean) + "<small>n = " + c.before.n + ", to " + c.last_before + "</small></td><td>" + fmtVal(m.kind, c.after.mean) +
+        "<small>n = " + c.after.n + ", from " + c.year + "</small></td><td>" + fmtDelta(m.kind, diff) + "</td><td>" + c.n + "<small>" + c.first_year + "–" + c.last_year + "</small></td></tr>";
+    }).join("");
+    el("cpNote").textContent = "The Pettitt test finds the one year at which a series is most likely to have stepped to a new level, using ranks only, so it needs no normal distribution. It always names a candidate year, so only a small p-value (below 0.05) supports a real shift. It looks for a single abrupt step: a steady drift can also trigger it, and it assumes the years are independent. The p-value is the standard approximation. It uses every well-observed year on record, not only the baseline and comparison years." +
+      (sigInBase.length ? " Caution: a significant change point falls inside your baseline period for " + sigInBase.join(", ") + ", so the baseline spans two different levels for those measures; a baseline ending before that year would be cleaner." : "");
+
+    el("cmpNote").textContent = "Baseline: seasons from " + B.start_year + "–" + B.end_year + " in which both the start and the end were observed, so years with gaps near the reversals are left out. " +
       "Shift is the Hodges–Lehmann estimate, the median of every recent-minus-baseline difference, and p is from a Mann–Whitney test; neither assumes a normal distribution. " +
       "‘Beyond the baseline range’ counts recent years above the baseline’s 90th or below its 10th percentile. " +
       (unsteady.length ? "Caution: the baseline itself shows a significant trend for " + unsteady.join(", ") + ", so it is not a steady reference for those measures. " : "") +
-      "A baseline is a reference period, not a record free of change: upstream dam building on the Mekong began in the 1990s, and older gauge records may differ in practice, datum or quality. Six measures are tested without correction for multiple tests.";
+      "A baseline is a reference period, not a record free of change: the first large upstream dams on the Mekong were commissioned from the 1990s, so the baseline may already carry some of that signal, and older gauge records may differ in practice, datum or quality. The comparison years start after the baseline ends so the two samples do not overlap. Six measures are tested without correction for multiple tests.";
   }
 
   function renderYears(s) {
