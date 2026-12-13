@@ -63,14 +63,24 @@ for start, end and duration. The six measures are tested without a multiple-comp
 
 ## Baseline comparison
 
-`config.json` defines a reference period (`baseline_start`, `baseline_end`, currently 1960-01-01 to 1999-12-31) and the
-recent period (`display_start` onward). Season start, end and duration are worked out for **every** year on record, and a
-year contributes to a statistic only if that quantity was actually observed: a start counts only if the outflow before it
-was seen without a data gap, an end only if the turn back to outflow was seen. Each period is summarised (mean, SD,
-percentiles), and the recent years are compared with the baseline using the Hodges-Lehmann shift (median of all
-recent-minus-baseline differences) with a 95% CI and a Mann-Whitney test. The page also counts recent years beyond the
-baseline's 10th-90th percentile range and tests for a trend *within* the baseline as a steadiness check. At least
-`min_baseline_years` (8) well-observed years are needed in each period, otherwise the page says so.
+`config.json` sets two non-overlapping periods: the **baseline** (`baseline_start`, `baseline_end`; currently
+1990-01-01 to 2010-12-31) and the **comparison** years (`recent_start`, currently 2011-01-01 onward; it is pushed to the
+year after the baseline ends if it would overlap). Season start, end and duration are worked out for **every** year on
+record, and a year contributes to a statistic only if that quantity was actually observed: a start counts only if the
+outflow before it was seen without a data gap, an end only if the turn back to outflow was seen. Each period is
+summarised (mean, SD, percentiles) and compared with the Hodges-Lehmann shift (median of all recent-minus-baseline
+differences) with a 95% CI and a Mann-Whitney test. The page also lists the years left out for data gaps, counts
+comparison years beyond the baseline's 10th-90th percentile range, and tests for a trend *within* the baseline as a
+steadiness check. At least `min_baseline_years` (8) well-observed years are needed in each period. To try another
+baseline, edit those three dates and re-run **Update data**; nothing else needs to change.
+
+## Change-point test
+
+A Pettitt test (`pettitt` in `scraper/trend_stats.py`) is run on each full-record series of well-observed years and
+reported on the page, with a red line on the figure where p < 0.05. It names the year the series most likely stepped to a
+new level, and warns if a significant change point falls inside the baseline period (in which case pick a baseline that
+ends before it). It looks for one abrupt step, assumes independent years, and uses the standard p-value approximation.
+Checked against `pyhomogeneity` on 200 random series (identical change-point years and p-values).
 
 ## Set-up
 
