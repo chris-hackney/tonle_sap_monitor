@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from model import compute_row
-from trend_stats import mann_kendall, mann_whitney, hodges_lehmann, period_stats
+from trend_stats import mann_kendall, mann_whitney, hodges_lehmann, period_stats, pettitt
 
 SECONDS_PER_DAY = 86400
 MIN_RUN_DAYS = 3  # a direction change must persist this long to count as a reversal
@@ -363,10 +363,13 @@ def build(cfg, store_path, out_dir, scrape_status, generated_at):
 
     annual_all = annual(rows_all)
     b0, b1 = int(cfg.get("baseline_start", "1900")[:4]), int(cfg.get("baseline_end", str(disp_year - 1))[:4])
+    r0 = max(int(cfg.get("recent_start", str(b1 + 1))[:4]), b1 + 1)   # comparison years never overlap the baseline
     min_n = cfg.get("min_baseline_years", 8)
     series = {**timing_series(season_all), **annual_series(annual_all)}
-    summary["baseline"] = {"start_year": b0, "end_year": b1, "recent_start_year": disp_year, "min_years": min_n}
-    summary["baseline_comparison"] = {k: compare_periods(v, (b0, b1), (disp_year, 9999), min_n) for k, v in series.items()}
+    summary["baseline"] = {"start_year": b0, "end_year": b1, "recent_start_year": r0, "min_years": min_n}
+    summary["baseline_comparison"] = {k: compare_periods(v, (b0, b1), (r0, 9999), min_n) for k, v in series.items()}
+    # Pettitt change-point test on each full-record series of observed years
+    summary["changepoints"] = {k: pettitt([y for y, _ in v], [x for _, x in v]) for k, v in series.items()}
     summary["season_history"] = [{"year": t["year"], "start": t["to_in_doy"] if t["start_ok"] else None,
                                   "end": t["to_out_doy"] if t["end_ok"] else None,
                                   "duration": t["inflow_season_days"] if (t["start_ok"] and t["end_ok"]) else None}

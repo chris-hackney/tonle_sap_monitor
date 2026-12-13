@@ -172,3 +172,36 @@ def period_stats(vals):
     return {"n": len(vals), "mean": round(mean(vals), 2), "median": round(median(vals), 2),
             "sd": round(stdev(vals), 2) if len(vals) > 1 else None,
             "p10": round(quantile(vals, 0.1), 2), "p90": round(quantile(vals, 0.9), 2)}
+
+
+def pettitt(xs, ys, min_n=10):
+    """Pettitt (1979) change-point test: the single most likely point at which the level of a
+    series shifts, using ranks only (no normality assumption). xs are years, ys the values.
+
+    Returns None if fewer than min_n valid points. Keys:
+      year           first year of the new level (observation index t+1)
+      last_before    last year of the old level
+      k, p           test statistic max|U_t| and its approximate p-value, 2*exp(-6K^2/(n^3+n^2))
+      before, after  n / mean / median of each segment
+    The test always names a candidate year; only a small p supports a real shift. It looks for one
+    abrupt step, so a steady trend can also trigger it, and it assumes independent observations."""
+    pts = sorted(((x, y) for x, y in zip(xs, ys) if y is not None), key=lambda p: p[0])
+    n = len(pts)
+    if n < min_n:
+        return None
+    yr = [p[0] for p in pts]
+    y = [p[1] for p in pts]
+    best_k, best_t = -1.0, 1
+    for t in range(1, n):                      # first t observations vs the rest
+        u = 0
+        for i in range(t):
+            for j in range(t, n):
+                d = y[i] - y[j]
+                u += (d > 0) - (d < 0)
+        if abs(u) > best_k:
+            best_k, best_t = abs(u), t
+    p = min(1.0, 2.0 * math.exp(-6.0 * best_k ** 2 / (n ** 3 + n ** 2)))
+    before, after = y[:best_t], y[best_t:]
+    seg = lambda v: {"n": len(v), "mean": round(mean(v), 2), "median": round(median(v), 2)}
+    return {"n": n, "k": int(best_k), "p": round(p, 4), "year": yr[best_t], "last_before": yr[best_t - 1],
+            "first_year": yr[0], "last_year": yr[-1], "before": seg(before), "after": seg(after)}
