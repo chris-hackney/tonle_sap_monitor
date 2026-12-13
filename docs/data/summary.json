@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T04:25:41Z",
+ "generated_at": "2026-12-13T10:10:34Z",
  "empty": false,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -4261,219 +4261,415 @@
   }
  },
  "baseline": {
-  "start_year": 1960,
-  "end_year": 1999,
-  "recent_start_year": 2000,
+  "start_year": 1990,
+  "end_year": 2010,
+  "recent_start_year": 2011,
   "min_years": 8
  },
  "baseline_comparison": {
   "start": {
    "baseline": {
-    "n": 9,
-    "mean": 180.89,
-    "median": 176,
-    "sd": 27.8,
-    "p10": 155.2,
-    "p90": 214.4,
+    "n": 14,
+    "mean": 165.21,
+    "median": 161.5,
+    "sd": 27.29,
+    "p10": 136.3,
+    "p90": 201.0,
     "years": [
-     1960,
-     1999
+     1996,
+     2010
     ]
    },
    "recent": {
-    "n": 27,
-    "mean": 172.15,
-    "median": 174,
-    "sd": 27.6,
-    "p10": 140.2,
-    "p90": 211.4,
+    "n": 16,
+    "mean": 178,
+    "median": 180.0,
+    "sd": 27.15,
+    "p10": 145.5,
+    "p90": 211.5,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
    "enough": true,
    "shift": {
-    "shift": -12,
-    "ci_low": -30,
-    "ci_high": 15,
-    "mean_diff": -8.74,
-    "p": 0.4429
+    "shift": 11.0,
+    "ci_low": -6,
+    "ci_high": 39,
+    "mean_diff": 12.79,
+    "p": 0.1766
    },
-   "recent_above_p90": 2,
-   "recent_below_p10": 11,
+   "recent_above_p90": 3,
+   "recent_below_p10": 0,
    "baseline_trend": {
-    "n": 9,
-    "tau": -0.222,
-    "s": -8,
-    "z": -0.73,
-    "p": 0.4655,
-    "p_adj": 0.4655,
-    "slope": -0.7128,
-    "ci_low": -10.0,
-    "ci_high": 1.0909,
-    "intercept": 1592.608
+    "n": 14,
+    "tau": 0.066,
+    "s": 6,
+    "z": 0.274,
+    "p": 0.784,
+    "p_adj": 0.784,
+    "slope": 0.8889,
+    "ci_low": -3.7273,
+    "ci_high": 4.625,
+    "intercept": -1621.167
    }
   },
   "end": {
    "baseline": {
-    "n": 8,
-    "mean": 230,
-    "median": 237.0,
-    "sd": 31.62,
-    "p10": 194.1,
-    "p90": 260.6,
+    "n": 14,
+    "mean": 253.79,
+    "median": 258.0,
+    "sd": 25.38,
+    "p10": 228.2,
+    "p90": 275.4,
     "years": [
-     1961,
-     1999
+     1996,
+     2010
     ]
    },
    "recent": {
-    "n": 27,
-    "mean": 247.56,
-    "median": 249,
-    "sd": 20.27,
-    "p10": 225.2,
-    "p90": 272.0,
+    "n": 16,
+    "mean": 240.38,
+    "median": 237.0,
+    "sd": 19.49,
+    "p10": 218.0,
+    "p90": 269.0,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
    "enough": true,
    "shift": {
-    "shift": 18.0,
-    "ci_low": -6,
-    "ci_high": 40,
-    "mean_diff": 17.56,
-    "p": 0.2084
+    "shift": -18.0,
+    "ci_low": -34,
+    "ci_high": -1,
+    "mean_diff": -13.41,
+    "p": 0.0321
    },
-   "recent_above_p90": 9,
-   "recent_below_p10": 0,
+   "recent_above_p90": 0,
+   "recent_below_p10": 4,
    "baseline_trend": {
-    "n": 8,
-    "tau": 0.286,
-    "s": 8,
-    "z": 0.866,
-    "p": 0.3865,
-    "p_adj": 0.3865,
-    "slope": 0.8824,
-    "ci_low": -1.8571,
-    "ci_high": 8.5,
-    "intercept": -1502.676
+    "n": 14,
+    "tau": 0.078,
+    "s": 7,
+    "z": 0.329,
+    "p": 0.7418,
+    "p_adj": 0.7418,
+    "slope": 1.0,
+    "ci_low": -1.875,
+    "ci_high": 4.75,
+    "intercept": -1741.0
    }
   },
   "duration": {
    "baseline": {
-    "n": 7,
-    "mean": 46.43,
-    "median": 40,
-    "sd": 15.06,
-    "p10": 34.8,
-    "p90": 62.2,
+    "n": 13,
+    "mean": 87.69,
+    "median": 93,
+    "sd": 22.55,
+    "p10": 54.6,
+    "p90": 111.6,
     "years": [
-     1961,
-     1999
+     1996,
+     2010
     ]
    },
    "recent": {
-    "n": 27,
-    "mean": 75.41,
-    "median": 71,
-    "sd": 28.36,
-    "p10": 40.8,
-    "p90": 110.8,
+    "n": 16,
+    "mean": 62.38,
+    "median": 60.5,
+    "sd": 27.49,
+    "p10": 35.5,
+    "p90": 90.0,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
-   "enough": false,
-   "shift": null
+   "enough": true,
+   "shift": {
+    "shift": -30.0,
+    "ci_low": -47,
+    "ci_high": -9,
+    "mean_diff": -25.31,
+    "p": 0.0179
+   },
+   "recent_above_p90": 1,
+   "recent_below_p10": 6,
+   "baseline_trend": {
+    "n": 13,
+    "tau": 0.103,
+    "s": 8,
+    "z": 0.427,
+    "p": 0.6693,
+    "p_adj": 0.6693,
+    "slope": 1.1136,
+    "ci_low": -2.5556,
+    "ci_high": 4.6,
+    "intercept": -2140.273
+   }
   },
   "inflow_km3": {
    "baseline": {
-    "n": 5,
-    "mean": 23.8,
-    "median": 25.44,
-    "sd": 4.03,
-    "p10": 19.33,
-    "p90": 27.14,
+    "n": 11,
+    "mean": 38.81,
+    "median": 38.09,
+    "sd": 8.65,
+    "p10": 27.28,
+    "p90": 50.28,
     "years": [
-     1961,
-     1999
+     1999,
+     2010
     ]
    },
    "recent": {
-    "n": 26,
-    "mean": 32.63,
-    "median": 33.36,
-    "sd": 11.16,
-    "p10": 19.19,
-    "p90": 47.45,
+    "n": 16,
+    "mean": 27.93,
+    "median": 25.71,
+    "sd": 10.47,
+    "p10": 16.2,
+    "p90": 40.3,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
-   "enough": false,
-   "shift": null
+   "enough": true,
+   "shift": {
+    "shift": -11.23,
+    "ci_low": -19.24,
+    "ci_high": -2.38,
+    "mean_diff": -10.88,
+    "p": 0.0083
+   },
+   "recent_above_p90": 0,
+   "recent_below_p10": 9,
+   "baseline_trend": {
+    "n": 11,
+    "tau": -0.273,
+    "s": -15,
+    "z": -1.09,
+    "p": 0.2758,
+    "p_adj": 0.2758,
+    "slope": -1.3471,
+    "ci_low": -2.65,
+    "ci_high": 1.3875,
+    "intercept": 2737.906
+   }
   },
   "outflow_km3": {
    "baseline": {
-    "n": 5,
-    "mean": 82.42,
-    "median": 85.27,
-    "sd": 10.77,
-    "p10": 71.4,
-    "p90": 92.21,
+    "n": 11,
+    "mean": 72.88,
+    "median": 67.82,
+    "sd": 17.27,
+    "p10": 56.36,
+    "p90": 97.91,
     "years": [
-     1961,
-     1999
+     1999,
+     2010
     ]
    },
    "recent": {
-    "n": 26,
-    "mean": 65.21,
-    "median": 66.01,
-    "sd": 17.94,
-    "p10": 42.48,
-    "p90": 86.69,
+    "n": 16,
+    "mean": 60.1,
+    "median": 63.71,
+    "sd": 16.34,
+    "p10": 37.64,
+    "p90": 77.84,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
-   "enough": false,
-   "shift": null
+   "enough": true,
+   "shift": {
+    "shift": -12.245,
+    "ci_low": -25.98,
+    "ci_high": 4.69,
+    "mean_diff": -12.78,
+    "p": 0.1323
+   },
+   "recent_above_p90": 0,
+   "recent_below_p10": 5,
+   "baseline_trend": {
+    "n": 11,
+    "tau": -0.382,
+    "s": -21,
+    "z": -1.557,
+    "p": 0.1195,
+    "p_adj": 0.1195,
+    "slope": -3.0971,
+    "ci_low": -5.99,
+    "ci_high": 0.22,
+    "intercept": 6276.001
+   }
   },
   "peak_inflow_m3s": {
    "baseline": {
-    "n": 5,
-    "mean": 7854,
-    "median": 8197,
-    "sd": 1181.9,
-    "p10": 6681.2,
-    "p90": 8678.4,
+    "n": 11,
+    "mean": 8824.55,
+    "median": 8730,
+    "sd": 752.77,
+    "p10": 7993.0,
+    "p90": 9384.0,
     "years": [
-     1961,
-     1999
+     1999,
+     2010
     ]
    },
    "recent": {
-    "n": 26,
-    "mean": 8505.15,
-    "median": 8645.5,
-    "sd": 1371.81,
-    "p10": 6421.0,
-    "p90": 10290.0,
+    "n": 16,
+    "mean": 8281.81,
+    "median": 8017.0,
+    "sd": 1622.01,
+    "p10": 6231.0,
+    "p90": 10354.0,
     "years": [
-     2000,
+     2011,
      2026
     ]
    },
-   "enough": false,
-   "shift": null
+   "enough": true,
+   "shift": {
+    "shift": -508.5,
+    "ci_low": -1734,
+    "ci_high": 768,
+    "mean_diff": -542.74,
+    "p": 0.3878
+   },
+   "recent_above_p90": 5,
+   "recent_below_p10": 8,
+   "baseline_trend": {
+    "n": 11,
+    "tau": -0.345,
+    "s": -19,
+    "z": -1.401,
+    "p": 0.1611,
+    "p_adj": 0.025,
+    "slope": -93.5,
+    "ci_low": -202.8571,
+    "ci_high": 57.0,
+    "intercept": 196215.5
+   }
+  }
+ },
+ "changepoints": {
+  "start": {
+   "n": 36,
+   "k": 132,
+   "p": 0.226,
+   "year": 2017,
+   "last_before": 2016,
+   "first_year": 1960,
+   "last_year": 2026,
+   "before": {
+    "n": 26,
+    "mean": 167.81,
+    "median": 163.5
+   },
+   "after": {
+    "n": 10,
+    "mean": 191.3,
+    "median": 193.0
+   }
+  },
+  "end": {
+   "n": 35,
+   "k": 100,
+   "p": 0.513,
+   "year": 2012,
+   "last_before": 2011,
+   "first_year": 1961,
+   "last_year": 2026,
+   "before": {
+    "n": 20,
+    "mean": 247.5,
+    "median": 252.0
+   },
+   "after": {
+    "n": 15,
+    "mean": 238.27,
+    "median": 236
+   }
+  },
+  "duration": {
+   "n": 34,
+   "k": 128,
+   "p": 0.1761,
+   "year": 2015,
+   "last_before": 2014,
+   "first_year": 1961,
+   "last_year": 2026,
+   "before": {
+    "n": 22,
+    "mean": 78.64,
+    "median": 81.5
+   },
+   "after": {
+    "n": 12,
+    "mean": 52.58,
+    "median": 54.0
+   }
+  },
+  "inflow_km3": {
+   "n": 31,
+   "k": 144,
+   "p": 0.035,
+   "year": 2015,
+   "last_before": 2014,
+   "first_year": 1961,
+   "last_year": 2026,
+   "before": {
+    "n": 19,
+    "mean": 35.38,
+    "median": 35.44
+   },
+   "after": {
+    "n": 12,
+    "mean": 24.6,
+    "median": 23.96
+   }
+  },
+  "outflow_km3": {
+   "n": 31,
+   "k": 156,
+   "p": 0.0173,
+   "year": 2007,
+   "last_before": 2006,
+   "first_year": 1961,
+   "last_year": 2026,
+   "before": {
+    "n": 12,
+    "mean": 81.19,
+    "median": 84.23
+   },
+   "after": {
+    "n": 19,
+    "mean": 59.65,
+    "median": 62.12
+   }
+  },
+  "peak_inflow_m3s": {
+   "n": 31,
+   "k": 100,
+   "p": 0.2842,
+   "year": 2020,
+   "last_before": 2019,
+   "first_year": 1961,
+   "last_year": 2026,
+   "before": {
+    "n": 24,
+    "mean": 8712.38,
+    "median": 8782.0
+   },
+   "after": {
+    "n": 7,
+    "mean": 7329.57,
+    "median": 7867
+   }
   }
  },
  "season_history": [
