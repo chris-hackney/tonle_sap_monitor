@@ -126,3 +126,40 @@ def test_compare_periods_and_unobserved_edges():
     ]
     ts = timing_series(timing)
     assert ts["start"] == [(1991, 152), (1992, 151)] and ts["end"] == [(1990, 340), (1992, 341)] and ts["duration"] == [(1992, 190)]
+
+
+def test_baseline_and_comparison_periods_do_not_overlap(tmp_path):
+    import csv, json
+    from compute import build
+    cfg = json.load(open(Path(__file__).resolve().parent.parent / "config.json"))
+    cfg.update({"baseline_start": "1990-01-01", "baseline_end": "2010-12-31", "recent_start": "2005-01-01", "display_start": "2000-01-01"})
+    rp = tmp_path / "readings.csv"
+    with rp.open("w", newline="") as f:
+        w = csv.writer(f); w.writerow(["date", "station", "raw_level_m"])
+        for d in ("2000-01-01", "2000-01-02", "2000-01-03"):
+            for st, v in (("PP", 5), ("PK", 4), ("KL", 6)):
+                w.writerow([d, st, v])
+    build(cfg, rp, tmp_path, {}, "now")
+    b = json.load(open(tmp_path / "summary.json"))["baseline"]
+    assert (b["start_year"], b["end_year"], b["recent_start_year"]) == (1990, 2010, 2011)   # 2005 is pushed past the baseline end
+
+
+def test_pettitt_finds_a_step_and_rejects_noise():
+    import random
+    from trend_stats import pettitt
+    random.seed(1)
+    yrs = list(range(1980, 2020))
+    step = [150 + random.gauss(0, 1.5) + (6 if y >= 2002 else 0) for y in yrs]
+    c = pettitt(yrs, step)
+    assert c["year"] == 2002 and c["p"] < 0.001 and c["after"]["mean"] - c["before"]["mean"] > 4
+    noise = pettitt(yrs, [150 + random.gauss(0, 3) for _ in yrs])
+    assert noise["p"] > 0.05
+    assert pettitt(yrs[:6], step[:6]) is None                      # too few years
+    assert pettitt([1980, 1981, 1983, 1990, 1991, 1992, 1993, 1994, 1995, 1996], [1, 1, 1, 1, 9, 9, 9, 9, 9, 9])["year"] == 1991   # gaps in years are fine
+
+def test_pettitt_matches_reference_values():
+    from trend_stats import pettitt
+    # Reference from pyhomogeneity.pettitt_test on this series: change point index 5 (0-based), p = 0.0394
+    y = [10, 11, 10, 12, 11, 15, 16, 15, 17, 16, 15, 16]
+    c = pettitt(list(range(2000, 2012)), y)
+    assert c["year"] == 2005 and abs(c["p"] - 0.0394) < 1e-3
