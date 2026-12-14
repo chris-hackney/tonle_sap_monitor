@@ -38,5 +38,133 @@
   "baseline_start": "1990-01-01",
   "baseline_end": "2010-12-31",
   "min_baseline_years": 8,
-  "recent_start": "2011-01-01"
+  "recent_start": "2011-01-01",
+  "waterbalance": {
+    "api_base": "https://timeseries.api.mrcmekong.org/api/v1/ts/highcharts/",
+    "start": "2015-01-01",
+    "rain_mode": "increment",
+    "transfer_method": "median",
+    "ungauged_factor": 1.0,
+    "series": {
+      "TRIB_BORIBO": {
+        "name": "Boribo",
+        "river": "Boribo River",
+        "id": "becb820043834dbfb062b65f238de582",
+        "kind": "level",
+        "steps_per_day": 96,
+        "catchment": "Baribor",
+        "level_offset_m": 0.0
+      },
+      "TRIB_BATTAMBANG": {
+        "name": "Battambang",
+        "river": "Sangkae river",
+        "id": "7cb257786d954e4d9fc4fcb078059365",
+        "kind": "level",
+        "steps_per_day": 96,
+        "catchment": "Sangker",
+        "level_offset_m": 0.0
+      },
+      "TRIB_SISOPHON": {
+        "name": "Sisophon",
+        "river": "Stung Mongkolbrey",
+        "id": "6ae8334821ae4b8b800cf3c092f2f212",
+        "kind": "level",
+        "steps_per_day": 96,
+        "catchment": "Sisophon",
+        "level_offset_m": 0.0
+      },
+      "TRIB_KKDEI": {
+        "name": "Kompong Kdei",
+        "river": "Stung Chikreng",
+        "id": "516e0621b052491fa01e2af0757f7337",
+        "kind": "level",
+        "steps_per_day": 2,
+        "catchment": "Chikreng",
+        "level_offset_m": 0.0
+      },
+      "TRIB_KCHEN": {
+        "name": "Kompong Chen",
+        "river": "Oklong",
+        "id": "22613f14bc414926a5fb6b3acd959427",
+        "kind": "level",
+        "steps_per_day": 2,
+        "catchment": "Staung",
+        "level_offset_m": 0.0
+      },
+      "TRIB_KTHOM": {
+        "name": "Kompong Thom",
+        "river": "Stung Sen",
+        "id": "fa7cb4f8f1b14b508e1d828bfbdc3df5",
+        "kind": "level",
+        "steps_per_day": 2,
+        "catchment": "Sen",
+        "level_offset_m": 0.0
+      },
+      "TRIB_KTHMAR": {
+        "name": "Kompong Thmar",
+        "river": "Stung Chinit",
+        "id": "043624add3e74ec38f8939bd9d611b2b",
+        "kind": "level",
+        "steps_per_day": 2,
+        "catchment": "Chinit",
+        "level_offset_m": 0.0
+      },
+      "RAIN_KL": {
+        "name": "Kompong Luong",
+        "id": "cc31a87a252a490aa7886f752fd05c1c",
+        "kind": "rain",
+        "steps_per_day": 12,
+        "weight": 1.0
+      },
+      "RAIN_SREYSNAM": {
+        "name": "Srey Snam",
+        "id": "029cad4ef1154334b739cf7bdcf188dd",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      },
+      "RAIN_SISOPHON": {
+        "name": "Sisophon",
+        "id": "fb12836737f64826ac1994769f7960a7",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      },
+      "RAIN_BATTAMBANG": {
+        "name": "Battambang",
+        "id": "0772f2b06eae461986863251611f50cd",
+        "kind": "rain",
+        "steps_per_day": 8,
+        "weight": 1.0
+      },
+      "RAIN_KRAVANH": {
+        "name": "Kravanh",
+        "id": "a1e372ca3378472b8bd94f4c8f7140c8",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      },
+      "RAIN_PURSAT": {
+        "name": "Pursat",
+        "id": "1ca9f2083f924b4daee7a3e252799c64",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      },
+      "RAIN_KTHOM": {
+        "name": "Kompong Thom",
+        "id": "751eabe494b94505a8ed4ea3ded3b97d",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      },
+      "RAIN_CHINIT": {
+        "name": "Stung Chinit",
+        "id": "b19abd8f77124503ace166bd17d37896",
+        "kind": "rain",
+        "steps_per_day": 1,
+        "weight": 1.0
+      }
+    }
+  }
 }

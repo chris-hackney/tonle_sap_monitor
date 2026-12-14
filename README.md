@@ -77,10 +77,26 @@ baseline, edit those three dates and re-run **Update data**; nothing else needs 
 ## Change-point test
 
 A Pettitt test (`pettitt` in `scraper/trend_stats.py`) is run on each full-record series of well-observed years and
-reported on the page, with a red line on the figure where p < 0.05. It names the year the series most likely stepped to a
+reported on the page, with a solid red line on the figure where p < 0.05 (a faint dashed line marks a best candidate that is not significant). It names the year the series most likely stepped to a
 new level, and warns if a significant change point falls inside the baseline period (in which case pick a baseline that
 ends before it). It looks for one abrupt step, assumes independent years, and uses the standard p-value approximation.
 Checked against `pyhomogeneity` on 200 random series (identical change-point years and p-values).
+
+## Lake water budget
+
+`scraper/waterbalance.py` implements Kummu et al. (2014): dV = Q_TSR + Q_TRIB + Q_PREC - Q_EVAP + unexplained, daily, in km3.
+Inputs are the three-gauge Tonle Sap River flow, the Kompong Luong level, seven tributary stage gauges and eight rain
+gauges (series ids in `config.json` under `waterbalance`; fetched by `scraper/wb_fetch.py`, stored as one daily value per
+series in `docs/data/wb_readings.csv`). Outputs: `waterbalance.json` (read by the page) and `waterbalance_daily.csv`.
+The "unexplained" term is a residual: overland Mekong-floodplain exchange, groundwater and every error in the other terms.
+
+Known problems in the source paper's supplement, handled in `scraper/wb_params.py` (read its comments):
+Eq. 2 needs the erratum (137.40, not 1.374); the printed Sangker and Mongol Borey rating curves return negative flow so those
+catchments are treated as ungauged; Sisophon's top rating segment is garbled so the middle power law is extended; the Sreng
+and Sangker flooded-area curves disagree with Table S1 and are rescaled to it. Evaporation is the paper's monthly pan-evaporation
+average (digitised from its Fig. 3C), a placeholder for station or reanalysis data. Tributary gauge zeros are unknown, so stage
+is used as reported; if a gauge needs shifting set `level_offset_m` for it. `ungauged_factor` scales flow transferred to
+ungauged catchments; the page reports the factor that would zero the mean unexplained term.
 
 ## Set-up
 
