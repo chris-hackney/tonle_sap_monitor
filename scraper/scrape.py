@@ -18,6 +18,8 @@ from dateutil import parser as dtparse
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scraper"))
 import compute  # noqa: E402
+import wb_fetch  # noqa: E402
+import waterbalance  # noqa: E402
 
 DATA = ROOT / "docs" / "data"
 READINGS = DATA / "readings.csv"
@@ -294,6 +296,7 @@ def main():
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     store = load_readings()
     status = {}
+    wb_status = {}
 
     if not args.no_fetch:
         horizon = datetime.now() + timedelta(days=1)
@@ -350,8 +353,16 @@ def main():
                   f"({first:%Y-%m-%d} to {last:%Y-%m-%d}), {new} new")
             status[code] = {"ok": True, "source": used, "days": days, "new": new, "last": f"{last:%Y-%m-%d %H:%M}"}
         save_readings(store)
+        try:        # lake-catchment series for the water balance; a failure here never blocks the main update
+            wb_status.update(wb_fetch.update(cfg, fetch, extract_highcharts_json, DATA))
+        except Exception as e:  # noqa: BLE001
+            print(f"water-balance fetch failed: {e}", file=sys.stderr)
 
     compute.build(cfg, store_path=READINGS, out_dir=DATA, scrape_status=status, generated_at=now)
+    try:
+        waterbalance.run(cfg, DATA, wb_status, now)
+    except Exception as e:  # noqa: BLE001
+        print(f"water-balance calculation failed: {e}", file=sys.stderr)
     # Fail the workflow only if every station returned nothing and we tried to fetch
     if status and not any(s.get("ok") for s in status.values()):
         sys.exit(1)
