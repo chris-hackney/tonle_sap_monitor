@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var SILT = "#B0601D", LAKE = "#1B6B8A";
-  var state = { rows: [], summary: null, days: 365, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, barsChart: null };
+  var state = { rows: [], summary: null, days: 365, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, barsChart: null, wb: null, wbMonthly: null, wbShares: null };
 
   var fmtInt = function (n) { return n == null ? "–" : Math.round(n).toLocaleString("en-GB"); };
   var fmt = function (n, d) { return n == null ? "–" : Number(n).toFixed(d == null ? 2 : d); };
@@ -30,10 +30,12 @@
       fetch("data/flows_display.csv", { cache: "no-cache" }).then(function (r) {
         return r.ok ? r.text() : fetch("data/flows.csv", { cache: "no-cache" }).then(function (r2) { return r2.ok ? r2.text() : ""; });
       }),
-      fetch("data/summary.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+      fetch("data/summary.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }),
+      fetch("data/waterbalance.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (res) {
       state.rows = res[0] ? parseCSV(res[0]) : [];
       state.summary = res[1];
+      state.wb = res[2];
       render();
     }).catch(function () { empty("The data files could not be loaded."); });
   }
@@ -49,7 +51,7 @@
     var dn = s.reference_datum === "MSL" ? "Levels relative to mean sea level (MSL)" : "Levels on the " + s.reference_datum + " datum";
     document.querySelectorAll(".datum-name").forEach(function (n) { n.textContent = dn; });
     document.querySelectorAll(".datum-short").forEach(function (n) { n.textContent = s.reference_datum; });
-    renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s);
+    renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s); renderWB();
     el("allBtn").textContent = "Since " + (s.first_date || "").slice(0, 4);
     el("stamp").textContent = "Latest complete day: " + fmtDate(s.latest.date) + ". Page data rebuilt " +
       new Date(s.generated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + ".";
@@ -443,21 +445,21 @@
           ctx.setLineDash([2, 3]); ctx.strokeStyle = "#9FB0B2";
           [B.start_year - 0.5, B.recent_start_year - 0.5].forEach(function (yr) { var xv = xs.getPixelForValue(yr); ctx.beginPath(); ctx.moveTo(xv, a.top); ctx.lineTo(xv, a.bottom); ctx.stroke(); });
           var cp = (s.changepoints || {})[m.key];
-          if (cp && cp.p < 0.05) {
-            var xc = xs.getPixelForValue(cp.year - 0.5);
-            ctx.setLineDash([]); ctx.strokeStyle = "#B3261E"; ctx.lineWidth = 1.8;
+          if (cp) {
+            var xc = xs.getPixelForValue(cp.year - 0.5), sigCp = cp.p < 0.05;
+            ctx.setLineDash(sigCp ? [] : [5, 4]); ctx.strokeStyle = sigCp ? "#B3261E" : "rgba(179,38,30,.45)"; ctx.lineWidth = sigCp ? 1.8 : 1.3;
             ctx.beginPath(); ctx.moveTo(xc, a.top); ctx.lineTo(xc, a.bottom); ctx.stroke();
           }
           ctx.restore();
         },
         afterDatasetsDraw: function (chart) {
           var cp = (s.changepoints || {})[m.key];
-          if (cp && cp.p < 0.05) {            // label drawn last so no data point hides it
-            var c2 = chart.ctx, a2 = chart.chartArea, xc = chart.scales.x.getPixelForValue(cp.year - 0.5);
-            var label = "change point " + cp.year;
+          if (cp) {                           // label drawn last so no data point hides it
+            var c2 = chart.ctx, a2 = chart.chartArea, xc = chart.scales.x.getPixelForValue(cp.year - 0.5), sigCp = cp.p < 0.05;
+            var label = sigCp ? "change point " + cp.year : "best candidate " + cp.year + " (p = " + (cp.p < 0.001 ? "<0.001" : fmt(cp.p, 2)) + ", not significant)";
             c2.save(); c2.font = "600 11px 'Public Sans', sans-serif"; c2.textBaseline = "top";
             var tw = c2.measureText(label).width, right = xc + tw + 12 > a2.right, bx = right ? xc - tw - 10 : xc + 3;
-            c2.fillStyle = "#B3261E"; c2.textAlign = "left"; c2.fillText(label, bx + 4, a2.top - 15); c2.restore();
+            c2.fillStyle = sigCp ? "#B3261E" : "#8A5A57"; c2.textAlign = "left"; c2.fillText(label, bx + 4, a2.top - 15); c2.restore();
           }
           if (!fit) return;
           var xs = chart.scales.x, ys = chart.scales.y, ctx = chart.ctx;
@@ -532,6 +534,111 @@
       "‘Beyond the baseline range’ counts recent years above the baseline’s 90th or below its 10th percentile. " +
       (unsteady.length ? "Caution: the baseline itself shows a significant trend for " + unsteady.join(", ") + ", so it is not a steady reference for those measures. " : "") +
       "A baseline is a reference period, not a record free of change: the first large upstream dams on the Mekong were commissioned from the 1990s, so the baseline may already carry some of that signal, and older gauge records may differ in practice, datum or quality. The comparison years start after the baseline ends so the two samples do not overlap. Six measures are tested without correction for multiple tests.";
+  }
+
+
+  // ---------------- lake water budget ----------------
+  var WB_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4];
+  var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var WB_COL = { tsr_in: "#B0601D", trib: "#3E8E6A", prec: "#7FB2D6", resid_in: "#9AA7A9", tsr_out: "#1B6B8A", evap: "#C8A24A", resid_out: "#B7C0C2" };
+  var WB_LAB = { tsr_in: "Tonle Sap River, in", trib: "Tributaries", prec: "Rain on the lake", resid_in: "Unexplained, in", tsr_out: "Tonle Sap River, out", evap: "Evaporation", resid_out: "Unexplained, out" };
+
+  function wbPeriod(w, sel) {
+    if (sel === "avg") {
+      var cl = w.climatology || [], tot = {};
+      ["tsr_in", "tsr_out", "trib", "prec", "evap", "resid_in", "resid_out", "dv"].forEach(function (k) {
+        tot[k] = cl.reduce(function (a, c) { return a + (c[k] || 0); }, 0);
+      });
+      return { totals: tot, months: WB_MONTHS.map(function (m) { var c = cl.filter(function (x) { return x.m === m; })[0]; return c || null; }) };
+    }
+    var y = parseInt(sel, 10), a = (w.annual || []).filter(function (x) { return x.year === y; })[0];
+    return { totals: a, months: WB_MONTHS.map(function (m) { var c = (w.monthly || []).filter(function (x) { return x.year === y && x.m === m; })[0]; return c || null; }) };
+  }
+
+  function renderWB() {
+    var w = state.wb, sec = el("wbSec");
+    if (!w || w.empty || !(w.annual || []).length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    var sel = el("wbYear"), prev = sel.value, full = w.complete_years || [];
+    if (!sel.options.length) {
+      var opts = [];
+      if (full.length) opts.push(["avg", "Average of complete years (" + full[0] + "–" + (full[full.length - 1] + 1) + ")"]);
+      w.annual.slice().reverse().forEach(function (a) { opts.push([String(a.year), a.label + (a.complete ? "" : " (partial: " + a.days + " days)")]); });
+      sel.innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
+      sel.value = full.length ? "avg" : opts[0][0];
+      sel.addEventListener("change", drawWB);
+    } else if (prev) sel.value = prev;
+    drawWB();
+    renderWBTables(w);
+  }
+
+  function drawWB() {
+    var w = state.wb, per = wbPeriod(w, el("wbYear").value), grid = { color: "#D5DEDD" };
+    var labels = WB_MONTHS.map(function (m) { return MONTH_NAMES[m - 1]; });
+    var val = function (k, sign) { return per.months.map(function (c) { return c ? sign * c[k] : null; }); };
+    var ds = [["tsr_in", 1], ["trib", 1], ["prec", 1], ["resid_in", 1], ["tsr_out", -1], ["evap", -1], ["resid_out", -1]].map(function (d) {
+      return { type: "bar", label: WB_LAB[d[0]], data: val(d[0], d[1]), backgroundColor: WB_COL[d[0]], stack: "s", borderWidth: 0 };
+    });
+    ds.push({ type: "line", label: "Change in lake volume", data: per.months.map(function (c) { return c ? c.dv : null; }), borderColor: "#12262B", backgroundColor: "#12262B",
+      borderWidth: 2.2, pointRadius: 3, tension: 0.25, spanGaps: false, order: 0 });
+    upsert("wbMonthly", "wbMonthly", { type: "bar", data: { labels: labels, datasets: ds },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + (c.parsed.y == null ? "no data" : fmt(Math.abs(c.parsed.y), 2) + " km³" + (c.parsed.y < 0 && c.dataset.type !== "line" ? " (out)" : "")); } } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: grid, title: { display: true, text: "km³ per month (+ into the lake)" } } } } });
+
+    var t = per.totals, inK = ["tsr_in", "trib", "prec", "resid_in"], outK = ["tsr_out", "evap", "resid_out"];
+    var totIn = inK.reduce(function (a, k) { return a + t[k]; }, 0), totOut = outK.reduce(function (a, k) { return a + t[k]; }, 0);
+    var mk = function (k, side) { return { label: WB_LAB[k], data: [side === 0 ? t[k] : 0, side === 1 ? t[k] : 0], backgroundColor: WB_COL[k], stack: "x", borderWidth: 0 }; };
+    upsert("wbShares", "wbShares", { type: "bar", data: { labels: ["Water in (" + fmt(totIn, 1) + " km³)", "Water out (" + fmt(totOut, 1) + " km³)"],
+        datasets: inK.map(function (k) { return mk(k, 0); }).concat(outK.map(function (k) { return mk(k, 1); })) },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { var tot = c.dataIndex === 0 ? totIn : totOut; return c.parsed.x ? c.dataset.label + ": " + fmt(c.parsed.x, 1) + " km³ (" + fmt(100 * c.parsed.x / tot, 0) + "%)" : null; } } } },
+        scales: { x: { stacked: true, grid: grid, title: { display: true, text: "km³" } }, y: { stacked: true, grid: { display: false } } } } });
+  }
+
+  function renderWBTables(w) {
+    var ref = w.reference || {};
+    el("wbAnnual").querySelector("thead").innerHTML = "<tr><th>Year (May–Apr)</th><th>Days</th><th>River in</th><th>Tributaries</th><th>Rain</th><th>Unexpl. in</th><th>Total in</th><th>River out</th><th>Evap.</th><th>Unexpl. out</th><th>Total out</th><th>Volume change</th><th>Net unexplained, % of inflow</th></tr>";
+    var rows = w.annual.slice().reverse().map(function (a) {
+      var ti = a.tsr_in + a.trib + a.prec + a.resid_in, to = a.tsr_out + a.evap + a.resid_out;
+      return '<tr class="' + (a.complete ? "" : "part") + '"><td>' + a.year + (a.complete ? "" : "*") + "</td><td>" + a.days + "</td><td>" + fmt(a.tsr_in, 1) + "</td><td>" + fmt(a.trib, 1) + "</td><td>" + fmt(a.prec, 1) +
+        "</td><td>" + fmt(a.resid_in, 1) + "</td><td><strong>" + fmt(ti, 1) + "</strong></td><td>" + fmt(a.tsr_out, 1) + "</td><td>" + fmt(a.evap, 1) + "</td><td>" + fmt(a.resid_out, 1) +
+        "</td><td><strong>" + fmt(to, 1) + "</strong></td><td>" + (a.dv > 0 ? "+" : "") + fmt(a.dv, 1) + "</td><td>" + (a.resid_pct_of_inflow == null ? "–" : fmt(a.resid_pct_of_inflow, 0) + "%") + "</td></tr>";
+    });
+    rows.push('<tr class="ref"><td>' + (ref.label || "Reference") + '</td><td>–</td><td>' + fmt(ref.tsr_in, 1) + "</td><td>" + fmt(ref.trib, 1) + "</td><td>" + fmt(ref.prec, 1) + "</td><td>" + fmt(ref.ovr_in, 1) +
+      " (overland)</td><td>" + fmt(ref.total_in, 1) + "</td><td>" + fmt(ref.tsr_out, 1) + "</td><td>" + fmt(ref.evap, 1) + "</td><td>" + fmt(ref.ovr_out, 1) + " (overland)</td><td>" + fmt(ref.total_out, 1) +
+      "</td><td>–</td><td>" + fmt(ref.balance, 1) + " km³ gap</td></tr>");
+    el("wbAnnual").querySelector("tbody").innerHTML = rows.join("");
+    el("wbAnnualNote").textContent = "All values in km³ per year. * = partial year, excluded from averages. Net unexplained is the unexplained inflow minus the unexplained outflow, as a share of the explained inflow (river plus tributaries plus rain). The reference row is the published 1997–2004 mean, where overland flow came from a hydrodynamic model; its last cell is the paper’s own inflow-minus-outflow gap, not a comparable quantity.";
+
+    el("wbCatch").querySelector("thead").innerHTML = "<tr><th>Catchment</th><th>Source of flow</th><th>Area (km²)</th><th>Mean flow to the lake (km³/yr)</th></tr>";
+    el("wbCatch").querySelector("tbody").innerHTML = (w.catchments || []).map(function (c) {
+      return "<tr><td>" + c.name + "</td><td>" + (c.status === "gauged" ? "Stage gauge at " + c.gauge + " and rating curve" : "Not gauged here: estimated from the other catchments") + "</td><td>" + fmtInt(c.area) + "</td><td>" + (c.trib_km3_yr == null ? "–" : fmt(c.trib_km3_yr, 2)) + "</td></tr>";
+    }).join("");
+
+    var d = w.diagnostics || {}, items = [];
+    var rain = d.rain_mm_per_year || {}, rv = Object.keys(rain).filter(function (k) { return rain[k] != null; });
+    if (rv.length) items.push("Rain gauges, mean per year: " + rv.map(function (k) { return k + " " + fmtInt(rain[k]) + " mm"; }).join("; ") + ". Kummu et al. used 1,290 mm per year for the lake.");
+    if (d.mean_net_residual_km3_yr != null) items.push("Mean net unexplained flow in complete years: " + (d.mean_net_residual_km3_yr > 0 ? "+" : "") + fmt(d.mean_net_residual_km3_yr, 1) + " km³ per year (positive = the budget needs more water in than the terms supply). Kummu et al. found about 5.5 km³ per year of inflow in excess of outflow and put overland flow at 2.5 km³ each way.");
+    if (d.implied_ungauged_factor != null && d.implied_ungauged_factor > 0) items.push("Tributary flow from ungauged catchments would need to be " + fmt(d.implied_ungauged_factor, 2) + " times the current estimate for the mean unexplained term to be zero. A value far from 1 points to a problem in some term, not only in the ungauged runoff.");
+    var cs = (w.catchments || []).filter(function (c) { return c.trib_km3_yr != null; }), ct = cs.reduce(function (a, c) { return a + c.trib_km3_yr; }, 0);
+    if (ct > 0) {
+      var top = cs.slice().sort(function (a, b) { return b.trib_km3_yr - a.trib_km3_yr; }).slice(0, 3);
+      items.push("Tributary flow into the lake averages " + fmt(ct, 1) + " km³ per year in complete years (Kummu et al. 1997–2004: 29.1 km³ in Table III). Largest shares: " +
+        top.map(function (c) { return c.name + " " + fmt(100 * c.trib_km3_yr / ct, 0) + "%"; }).join(", ") +
+        ". Kummu et al. found Sen about 32% and Chinit, Sangker, Pursat and Baribor 10% or more each, with the rest below 1 km³ per year." +
+        (100 * top[0].trib_km3_yr / ct > 40 ? ' <span class="warn">One catchment dominates, which usually means a gauge reading or rating is off for it.</span>' : ""));
+    }
+    var wl = d.wl_min_max || {}, wk = Object.keys(wl);
+    if (wk.length) items.push("Lake level at Kompong Luong in the last complete year (" + wk[wk.length - 1] + "): " + wl[wk[wk.length - 1]][0] + " to " + wl[wk[wk.length - 1]][1] + " m. Kummu et al. found 1.2–1.5 m at the driest time and 6.9–10.4 m at the peak.");
+    el("wbChecks").innerHTML = items.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+
+    el("wbSeries").querySelector("thead").innerHTML = "<tr><th>Series</th><th>Type</th><th>First day</th><th>Latest day</th><th>Days stored</th></tr>";
+    el("wbSeries").querySelector("tbody").innerHTML = (w.series || []).map(function (x) {
+      return '<tr class="' + (x.ok ? "" : "weak") + '"><td>' + x.name + (x.river ? " (" + x.river + ")" : "") + "</td><td>" + (x.kind === "level" ? "stage" : "rainfall") + "</td><td>" + (x.first ? fmtDate(x.first) : "–") + "</td><td>" + (x.last ? fmtDate(x.last) : "–") +
+        "</td><td>" + x.days + (x.ok ? "" : " (last fetch failed)") + "</td></tr>";
+    }).join("");
+    el("wbMethod").textContent = "Method, after Kummu et al. (2014): lake area and volume from the Kompong Luong level; Tonle Sap River flow from this page’s three-gauge model; tributary flow from stage gauges using that paper’s rating curves, scaled from the gauged to the whole catchment and reduced by the flooded part; rain from the mean of the rain gauges; evaporation from the paper’s monthly pan-evaporation averages. Tributary ratings come from 1997–2005 and have not been re-checked against recent measurements, and several catchments have no usable gauge, so tributary flow is the least certain measured term. Gauge zeros for the tributary stations are not known, so their readings are used as reported.";
   }
 
   function renderYears(s) {

@@ -128,7 +128,7 @@
         <li><i class="sw sw-dotg"></i>Other years (not in either period)</li>
         <li><i class="sw sw-band"></i>Baseline average ± 1 standard deviation</li>
         <li><i class="sw sw-mean"></i>Baseline average</li>
-        <li><i class="sw sw-cp"></i>Most likely change point (Pettitt test, p &lt; 0.05)</li>
+        <li><i class="sw sw-cp"></i>Change point, Pettitt test (solid red = significant; faint dashed = best candidate only)</li>
         <li><i class="sw sw-sen"></i><span id="lgSen">Sen’s-slope trend over the displayed years</span></li>
       </ul>
     </div>
@@ -155,6 +155,43 @@
     <div class="scroll"><table class="grid" id="yearTable"><thead></thead><tbody></tbody></table></div>
   </section>
 
+  <section aria-labelledby="h-wb" id="wbSec" hidden>
+    <div class="sec-head">
+      <h2 id="h-wb">The lake’s water budget</h2>
+      <label class="sel">Period <select id="wbYear" aria-label="Choose a hydrological year"></select></label>
+    </div>
+    <p class="note">The lake gains and loses water through the Tonle Sap River, its own tributaries, rain and evaporation. What those do not explain is shown as an <strong>unexplained term</strong>: it holds the overland flow between the Mekong and the floodplain, groundwater exchange and every error in the other terms, so it is not a measurement of any one of them. Years run May to April, as in Kummu et al. (2014).</p>
+
+    <h3>Month by month</h3>
+    <div class="chart"><canvas id="wbMonthly"></canvas></div>
+    <ul class="legend" id="wbLegend">
+      <li><i class="sw" style="background:#B0601D"></i>Tonle Sap River, into the lake</li>
+      <li><i class="sw" style="background:#3E8E6A"></i>Tributaries</li>
+      <li><i class="sw" style="background:#7FB2D6"></i>Rain on the lake</li>
+      <li><i class="sw" style="background:#1B6B8A"></i>Tonle Sap River, out of the lake</li>
+      <li><i class="sw" style="background:#C8A24A"></i>Evaporation</li>
+      <li><i class="sw" style="background:#9AA7A9"></i>Unexplained</li>
+      <li><i class="sw sw-trend"></i>Change in lake volume</li>
+    </ul>
+
+    <h3>Where the water comes from and goes</h3>
+    <div class="chart shares"><canvas id="wbShares"></canvas></div>
+
+    <h3>Yearly budget</h3>
+    <div class="scroll"><table class="grid wrap" id="wbAnnual"><thead></thead><tbody></tbody></table></div>
+    <p class="note small" id="wbAnnualNote"></p>
+
+    <h3>Tributary catchments</h3>
+    <div class="scroll"><table class="grid wrap" id="wbCatch"><thead></thead><tbody></tbody></table></div>
+
+    <h3>Sense checks</h3>
+    <ul class="checks" id="wbChecks"></ul>
+
+    <h3>Data behind the budget</h3>
+    <div class="scroll"><table class="grid wrap" id="wbSeries"><thead></thead><tbody></tbody></table></div>
+    <p class="note small" id="wbMethod"></p>
+  </section>
+
   <section aria-labelledby="h-method" class="method">
     <h2 id="h-method">How the numbers are made</h2>
     <p>Water levels for Phnom Penh Port, Prek Kdam and Kompong Luong are time series from the <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>, fetched automatically several times a day. Each gauge reads height above its own zero, so each reading is first raised by that zero’s height above mean sea level (Phnom Penh Port 0 m, Prek Kdam 0.08 m, Kompong Luong 0.64 m). That puts all three on one reference, <span class="datum-short">MSL</span>, and daily means are taken.</p>
@@ -167,7 +204,7 @@
 
 <footer class="wrap foot">
   <p id="stamp"></p>
-  <p>Data: <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>. Flow model after Kummu et al. (2013). El Niño data: NOAA Climate Prediction Center.</p>
+  <p>Data: <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>. Flow model and lake water budget after Kummu et al. (2014); tributary and rainfall series from the same portal. El Niño data: NOAA Climate Prediction Center.</p>
   <p>Photos: Jorge Láscar via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (<a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg">header</a>, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">lake village</a>); cropped, header darkened.</p>
 </footer>
 

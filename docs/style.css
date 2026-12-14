@@ -128,3 +128,15 @@ h4{font:600 .98rem "Bricolage Grotesque",sans-serif;margin:1.4rem 0 .35rem}
 .grid.wrap td small{display:block;color:var(--ink-2);font-size:.8rem}
 .grid.wrap td.sig{font-weight:600}
 .sw-cp{height:0;border-top:2.5px solid #B3261E;width:1.4rem}
+
+/* Water budget */
+.sel{font-size:.92rem;color:var(--ink-2);display:flex;align-items:center;gap:.5rem}
+.sel select{font:500 .92rem "Public Sans",sans-serif;padding:.35rem .6rem;border:1px solid var(--rule);border-radius:.4rem;background:var(--panel);color:var(--ink)}
+.chart.shares{height:200px}
+.checks{margin:.2rem 0 1rem;padding-left:1.1rem;color:var(--ink);max-width:80ch}
+.checks li{margin:.35rem 0}
+.checks .warn{color:#8A4B0B}
+.grid.wrap tr.ref td{background:#EEF3F2;font-style:italic}
+.grid.wrap tr.part td{color:var(--ink-2)}
+
+#wbCatch td:nth-child(2),#wbCatch th:nth-child(2),#wbSeries td:nth-child(2),#wbSeries th:nth-child(2){text-align:left}
