@@ -87,6 +87,8 @@ def test_api_url_has_sd_ed(monkeypatch):
     monkeypatch.setattr(scrape, "save_readings", lambda store: None)
     monkeypatch.setattr(scrape, "load_readings", lambda: {})
     monkeypatch.setattr(scrape.compute, "build", lambda *a, **k: None)
+    monkeypatch.setattr(scrape.wb_fetch, "update", lambda *a, **k: {})            # never write test data into docs/data
+    monkeypatch.setattr(scrape.waterbalance, "run", lambda *a, **k: None)
     monkeypatch.setattr(scrape.sys, "argv", ["scrape.py"])
     scrape.main()
     kl = [u for u in seen if u.endswith("8b3832b237fe4971b5d1abaafe26d0dd") or "8b3832b2" in u][0]

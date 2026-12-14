@@ -163,3 +163,85 @@ def test_pettitt_matches_reference_values():
     y = [10, 11, 10, 12, 11, 15, 16, 15, 17, 16, 15, 16]
     c = pettitt(list(range(2000, 2012)), y)
     assert c["year"] == 2005 and abs(c["p"] - 0.0394) < 1e-3
+
+
+# ===================== lake water balance =====================
+def test_lake_curves_match_paper_table_II():
+    import wb_params as P
+    for wl, area, vol in [(6.86, 9640, 33.0), (9.33, 13540, 61.5), (10.36, 15280, 76.1)]:
+        assert abs(P.lake_area_km2(wl) / area - 1) < 0.02          # erratum applied (137.40, not 1.374)
+        assert abs(P.lake_volume_km3(wl) / vol - 1) < 0.04
+    assert P.lake_area_km2(9.17) > 12000                              # the uncorrected Eq. 2 gave ~1,800 here
+
+def test_flood_curves_agree_with_table_S1():
+    import wb_params as P
+    for name, s1 in P.FLOODED_AT_10_34.items():
+        a = P.flooded_area_km2(name, 10.34)
+        if name in P.RESCALE_TO_S1:
+            assert abs(a - s1) < 1
+        elif s1 > 100:
+            assert abs(a / s1 - 1) < 0.2, name
+    assert P.flooded_area_km2("Chinit", 0.5) == 0.0                   # below the threshold level
+
+def test_ratings_are_non_negative_and_increase_with_stage():
+    import wb_params as P
+    for name, (key, fn) in P.RATINGS.items():
+        prev = -1
+        for h in (0.5, 1, 2, 3, 4, 5, 6, 7):
+            q = fn(h, 4.0)
+            assert q >= 0
+            assert q >= prev - 1e-9 or name == "Chinit", (name, h)   # the Chinit polynomial is allowed to flatten
+            prev = q
+    assert abs(P.q_sisophon(5.4) - P.q_sisophon(5.41)) < 1.0         # the extended upper segment is continuous
+
+def test_aggregate_levels_and_rain():
+    from datetime import datetime
+    import wb_fetch as W
+    lv = [(datetime(2025, 6, 1, h, 0), 2.0 + h / 10) for h in range(0, 24, 6)]
+    d = W.aggregate(lv, "level", 4)["2025-06-01"]
+    assert abs(d[0] - 2.9) < 1e-9 and d[1] == 4
+    rain = [(datetime(2025, 6, 1, h, 0), 1.0) for h in range(0, 24, 2)]          # 12 readings of 1 mm
+    assert W.aggregate(rain, "rain", 12)["2025-06-01"] == (12.0, 12)
+    assert W.aggregate(rain[:6], "rain", 12) == {}                                # half a day: dropped
+    cum = [(datetime(2025, 6, 1, h, 0), v) for h, v in zip(range(0, 24, 6), (5.0, 7.0, 7.0, 9.5))]
+    assert W.aggregate(cum, "rain", 4, "cumulative")["2025-06-01"][0] == 4.5     # 2.0 + 0 + 2.5
+
+def test_day_balance_scaling_and_transfer():
+    import wb_params as P, waterbalance as B
+    levels = {"TRIB_SISOPHON": 3.0}                                # the only gauge today
+    b = B.day_balance(6.0, 1000.0, 10.0, 6, 30, levels, {})
+    q = P.q_sisophon(3.0)                                          # Sisophon is fully gauged, so no scaling
+    spec = q / 4310
+    expect = 0.0
+    for name, (a_tot, _) in P.CATCHMENTS.items():
+        qt = q if name == "Sisophon" else spec * a_tot             # median of one value = that value
+        expect += qt * (a_tot - P.flooded_area_km2(name, 6.0)) / a_tot * 86400 / 1e9
+    assert abs(b["trib"] - expect) < 1e-9
+    assert abs(b["tsr"] - 1000.0 * 86400 / 1e9) < 1e-12
+    assert abs(b["prec"] - 10.0 * P.lake_area_km2(6.0) * 1e-6) < 1e-12
+    assert B.day_balance(6.0, 0, 0, 6, 30, {}, {}) is None         # no tributary gauge at all
+
+def test_run_closes_identically(tmp_path):
+    """Whatever the inputs, annual dV must equal the explained terms plus the unexplained ones."""
+    import csv, json, math
+    from datetime import date, timedelta
+    import waterbalance as B, wb_fetch as W
+    cfg = json.load(open(Path(__file__).resolve().parent.parent / "config.json"))
+    flows = tmp_path / "flows.csv"
+    store, d0 = {}, date(2020, 1, 1)
+    with flows.open("w", newline="") as f:
+        w = csv.writer(f); w.writerow(["date", "wl_pp", "wl_pk", "wl_kl", "gradient_m", "F", "direction", "q_m3s"])
+        for i in range(800):
+            d = d0 + timedelta(days=i); ph = 2 * math.pi * i / 365
+            w.writerow([d, "", "", round(5 + 2.5 * math.sin(ph), 3), "", "", "", round(3000 * math.sin(ph + 1), 1)])
+            ds = d.isoformat()
+            for k, s in cfg["waterbalance"]["series"].items():
+                store[(ds, k)] = ((2.0 + math.sin(ph) if s["kind"] == "level" else 4.0 * (math.sin(ph) > 0)), 1)
+    W.save_store(tmp_path, store)
+    out = B.run(cfg, tmp_path, {}, "now")
+    assert not out["empty"] and out["annual"]
+    for a in out["annual"]:
+        lhs = a["dv"]
+        rhs = a["tsr_in"] - a["tsr_out"] + a["trib"] + a["prec"] - a["evap"] + a["resid_in"] - a["resid_out"]
+        assert abs(lhs - rhs) < 0.02, (a["year"], lhs, rhs)           # rounding of the 3-dp sums only
+    assert all("tsr_in" in m for m in out["monthly"])
