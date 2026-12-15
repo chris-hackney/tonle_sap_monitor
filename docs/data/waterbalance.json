@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T20:13:15Z",
+ "generated_at": "2026-12-15T13:55:53Z",
  "series": [
   {
    "key": "TRIB_BORIBO",
@@ -8,8 +8,8 @@
    "river": "Boribo River",
    "catchment": "Baribor",
    "first": "2018-05-31",
-   "last": "2026-12-14",
-   "days": 1387,
+   "last": "2026-12-15",
+   "days": 1388,
    "ok": true,
    "error": null
   },
@@ -20,8 +20,8 @@
    "river": "Sangkae river",
    "catchment": "Sangker",
    "first": "2018-05-14",
-   "last": "2026-12-14",
-   "days": 1139,
+   "last": "2026-12-15",
+   "days": 1140,
    "ok": true,
    "error": null
   },
@@ -44,8 +44,8 @@
    "river": "Stung Chikreng",
    "catchment": "Chikreng",
    "first": "2015-01-01",
-   "last": "2026-12-07",
-   "days": 4352,
+   "last": "2026-12-14",
+   "days": 4359,
    "ok": true,
    "error": null
   },
@@ -56,8 +56,8 @@
    "river": "Oklong",
    "catchment": "Staung",
    "first": "2015-01-01",
-   "last": "2026-12-07",
-   "days": 4358,
+   "last": "2026-12-14",
+   "days": 4365,
    "ok": true,
    "error": null
   },
@@ -68,8 +68,8 @@
    "river": "Stung Sen",
    "catchment": "Sen",
    "first": "2018-05-13",
-   "last": "2026-12-14",
-   "days": 2166,
+   "last": "2026-12-15",
+   "days": 2167,
    "ok": true,
    "error": null
   },
@@ -80,8 +80,8 @@
    "river": "Stung Chinit",
    "catchment": "Chinit",
    "first": "2015-01-01",
-   "last": "2026-12-07",
-   "days": 4347,
+   "last": "2026-12-14",
+   "days": 4354,
    "ok": true,
    "error": null
   },
@@ -92,8 +92,8 @@
    "river": null,
    "catchment": null,
    "first": "2018-05-15",
-   "last": "2026-12-14",
-   "days": 2145,
+   "last": "2026-12-15",
+   "days": 2146,
    "ok": true,
    "error": null
   },
@@ -128,8 +128,8 @@
    "river": null,
    "catchment": null,
    "first": "2017-01-01",
-   "last": "2026-12-14",
-   "days": 2216,
+   "last": "2026-12-15",
+   "days": 2217,
    "ok": true,
    "error": null
   },
@@ -164,8 +164,8 @@
    "river": null,
    "catchment": null,
    "first": "2018-05-13",
-   "last": "2026-12-14",
-   "days": 2407,
+   "last": "2026-12-15",
+   "days": 2408,
    "ok": true,
    "error": null
   },
@@ -402,20 +402,20 @@
   {
    "year": 2026,
    "label": "May 2026 \u2013 Apr 2027",
-   "days": 221,
+   "days": 228,
    "complete": false,
    "tsr_in": 34.943,
-   "tsr_out": 47.685,
-   "trib": 23.28,
-   "trib_gauged": 13.583,
-   "prec": 5.434,
-   "evap": 5.382,
-   "resid_in": 19.181,
-   "resid_out": 13.297,
-   "dv": 16.475,
-   "resid_net": 5.885,
-   "total_in": 82.839,
-   "resid_pct_of_inflow": 9.2
+   "tsr_out": 49.729,
+   "trib": 23.395,
+   "trib_gauged": 13.656,
+   "prec": 5.506,
+   "evap": 5.564,
+   "resid_in": 19.242,
+   "resid_out": 14.196,
+   "dv": 13.598,
+   "resid_net": 5.046,
+   "total_in": 83.086,
+   "resid_pct_of_inflow": 7.9
   }
  ],
  "monthly": [
@@ -2507,17 +2507,17 @@
   {
    "year": 2026,
    "m": 12,
-   "days": 7,
+   "days": 14,
    "complete": false,
    "tsr_in": 0.0,
-   "tsr_out": 2.428,
-   "trib": 0.153,
-   "trib_gauged": 0.099,
-   "prec": 0.001,
-   "evap": 0.198,
-   "resid_in": 0.0,
-   "resid_out": 0.702,
-   "dv": -3.173
+   "tsr_out": 4.471,
+   "trib": 0.269,
+   "trib_gauged": 0.172,
+   "prec": 0.073,
+   "evap": 0.379,
+   "resid_in": 0.06,
+   "resid_out": 1.601,
+   "dv": -6.05
   }
  ],
  "climatology": [
@@ -2837,7 +2837,7 @@
  "notes": [],
  "empty": false,
  "first_day": "2015-02-15",
- "last_day": "2026-12-07",
+ "last_day": "2026-12-14",
  "complete_years": [
   2019,
   2020,
