@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T13:55:53Z",
+ "generated_at": "2026-12-16T08:33:31Z",
  "empty": false,
  "datum": "MSL",
  "reference_datum": "MSL",
@@ -27,21 +27,21 @@
    "ok": true,
    "source": "api",
    "days": 24455,
-   "new": 7,
+   "new": 0,
    "last": "2026-12-14 07:00"
   },
   "PK": {
    "ok": true,
    "source": "api",
    "days": 24455,
-   "new": 7,
+   "new": 0,
    "last": "2026-12-14 07:00"
   },
   "KL": {
    "ok": true,
    "source": "api",
    "days": 26026,
-   "new": 7,
+   "new": 0,
    "last": "2026-12-14 07:00"
   }
  },
