@@ -4,208 +4,339 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tonle Sap River flow monitor</title>
-<meta name="description" content="Direction, magnitude and timing of flow between the Mekong and Tonle Sap Lake, estimated from water level time series on the Mekong River Commission Data Portal.">
+<meta name="description" content="Direction, magnitude and timing of flow between the Mekong and Tonle Sap Lake, estimated from water level time series on the Mekong River Commission Data Portal, with the lake’s water budget and long-term change.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero" id="hero">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="mast" id="mast">
   <div class="wrap">
-    <div class="topbar">
-      <p class="site-name">Tonle Sap River flow monitor</p>
+    <div class="mast-row">
+      <div>
+        <p class="eyebrow">Hydrological monitoring</p>
+        <h1>Tonle Sap River flow monitor</h1>
+        <p class="lede">Direction, magnitude and timing of exchange between the Mekong and Tonle Sap Lake</p>
+        <p class="asof" id="asof"></p>
+      </div>
       <a class="logo-plate" href="https://www.ncl.ac.uk/" aria-label="Newcastle University">
         <img src="assets/newcastle-logo.svg" alt="Newcastle University"
              onerror="if(!this.dataset.t){this.dataset.t=1;this.src='assets/newcastle-logo.png'}else{this.parentNode.hidden=true}">
       </a>
     </div>
-    <h1 id="headline">Loading the latest gauge readings…</h1>
-    <p class="sub" id="subline"></p>
-
-    <figure class="reach" aria-label="Schematic of the Tonle Sap River between the Mekong at Phnom Penh and Tonle Sap Lake">
-      <svg id="reach" viewBox="0 0 960 230" role="img" aria-labelledby="reach-title">
-        <title id="reach-title">River reach schematic</title>
-        <defs>
-          <marker id="head-in" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--silt)"/></marker>
-          <marker id="head-out" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lake)"/></marker>
-        </defs>
-        <path id="river" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="river-line"/>
-        <path id="flow" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="flow-line"/>
-        <g id="nodes"></g>
-      </svg>
-      <figcaption><span class="datum-name">Levels relative to mean sea level (MSL)</span>. Distances between gauges are not to scale.</figcaption>
-    </figure>
-
-    <dl class="facts" id="facts"></dl>
   </div>
 </header>
 
-<section class="about">
-  <div class="wrap about-grid">
-    <div>
-      <h2>A river that runs both ways</h2>
-      <p>The Tonle Sap is the largest freshwater lake in South-East Asia, and its river changes direction twice a year. From June, rising Mekong flood waters push up the Tonle Sap River and fill the lake. From about October the Mekong falls, and the lake drains back to it through the dry season.</p>
-      <p>The timing of those two reversals sets how long the lake is filling, and so how much water, sediment and fish habitat it receives. This page tracks them from the gauge record.</p>
+<nav class="tabbar" id="tabbar" aria-label="Sections">
+  <div class="wrap">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-current" data-tab="current" aria-controls="panel-current" aria-selected="true">Current conditions</button>
+      <button role="tab" id="tab-balance" data-tab="balance" aria-controls="panel-balance" aria-selected="false" tabindex="-1">Lake water budget</button>
+      <button role="tab" id="tab-trends" data-tab="trends" aria-controls="panel-trends" aria-selected="false" tabindex="-1">Long-term change</button>
+      <button role="tab" id="tab-methods" data-tab="methods" aria-controls="panel-methods" aria-selected="false" tabindex="-1">Data and methods</button>
     </div>
-    <figure class="photo">
-      <img id="photo2" src="assets/lake-village.jpg" alt="Houses and boats in a floating village on the Tonle Sap lake"
-           onerror="if(!this.dataset.t){this.dataset.t=1;this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg?width=1000'}else{this.closest('.photo').hidden=true}">
-      <figcaption>Floating village on the Tonle Sap. Photo: Jorge Láscar, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Cropped.</figcaption>
-    </figure>
   </div>
-</section>
+</nav>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <div id="banner" class="banner" hidden></div>
 
-  <section aria-labelledby="h-flow">
+  <!-- ============================ 1. CURRENT CONDITIONS ============================ -->
+  <section id="panel-current" class="panel" role="tabpanel" aria-labelledby="tab-current">
+    <article class="status" id="hero" aria-live="polite">
+      <p class="kicker">Latest complete day</p>
+      <h2 id="headline">Loading the latest gauge readings…</h2>
+      <p class="sub" id="subline"></p>
+      <figure class="reach">
+        <svg id="reach" viewBox="0 0 960 230" role="img" aria-labelledby="reach-title">
+          <title id="reach-title">River reach schematic</title>
+          <defs>
+            <marker id="head-in" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--silt)"/></marker>
+            <marker id="head-out" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lake)"/></marker>
+          </defs>
+          <path id="river" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="river-line"/>
+          <path id="flow" d="M70 120 C 230 120, 300 120, 480 120 S 760 120, 890 120" class="flow-line"/>
+          <g id="nodes"></g>
+        </svg>
+        <figcaption><span class="datum-name">Levels relative to mean sea level (MSL)</span>. Gauge spacing is not to scale.</figcaption>
+      </figure>
+      <dl class="facts" id="facts"></dl>
+    </article>
+
     <div class="sec-head">
-      <h2 id="h-flow">Discharge into and out of the lake</h2>
+      <h2>Recent observations</h2>
       <div class="range" role="group" aria-label="Time range">
         <button data-days="30">30 days</button>
-        <button data-days="90">90 days</button>
-        <button data-days="365" class="on">1 year</button>
-        <button data-days="0" id="allBtn">All data</button>
+        <button data-days="90" class="on">90 days</button>
+        <button data-days="365">1 year</button>
       </div>
     </div>
-    <p class="note">Positive values flow into the lake (silt-coloured); negative values flow out of it (lake-coloured). Modelled from the three gauges, in m³/s.</p>
-    <p class="note small" id="flowNote"></p>
-    <div class="chart tall"><canvas id="flowChart"></canvas></div>
-  </section>
 
-  <section aria-labelledby="h-lev">
-    <h2 id="h-lev">Water levels at the three gauges</h2>
-    <p class="note">When Phnom Penh stands above Kompong Luong, water runs into the lake. When it drops below, the lake drains back to the Mekong.</p>
-    <div class="chart"><canvas id="levelChart"></canvas></div>
-  </section>
+    <figure class="fig">
+      <div class="chart"><canvas id="levelChart"></canvas></div>
+      <figcaption><strong>Figure 1.</strong> Daily mean water level at the three gauges. When Phnom Penh Port stands above Kompong Luong, water runs into the lake; when it falls below, the lake drains to the Mekong.</figcaption>
+    </figure>
 
-  <section aria-labelledby="h-trend">
-    <h2 id="h-trend">Trends in direction</h2>
+    <figure class="fig">
+      <div class="chart"><canvas id="flowChart"></canvas></div>
+      <figcaption><strong>Figure 2.</strong> Modelled discharge in the Tonle Sap River at Prek Kdam. Positive values are into the lake (silt colour), negative values out of it (blue). Derived from the three gauge levels; see <a href="#methods" data-tab-link="methods">Data and methods</a>.</figcaption>
+    </figure>
+
     <div class="two">
       <div>
         <h3>Recent movement</h3>
-        <table class="plain" id="trendTable"><tbody></tbody></table>
+        <table class="grid" id="trendTable"><tbody></tbody></table>
+        <p class="cap"><strong>Table 1.</strong> Mean discharge over recent windows and whether it is strengthening or weakening.</p>
       </div>
       <div>
-        <h3>Reversal dates</h3>
-        <p class="note small">A reversal is counted when a new direction holds for at least three days.</p>
-        <table class="plain" id="revTable"><tbody></tbody></table>
+        <h3>Latest direction changes</h3>
+        <table class="grid" id="revTable"><tbody></tbody></table>
+        <p class="cap"><strong>Table 2.</strong> A change counts when the new direction holds for at least three days.</p>
       </div>
     </div>
+
+    <aside class="about">
+      <div>
+        <h3>A river that runs both ways</h3>
+        <p>The Tonle Sap is the largest freshwater lake in South-East Asia, and its river changes direction twice a year. From June, rising Mekong flood waters push up the Tonle Sap River and fill the lake. From about October the Mekong falls, and the lake drains back to it through the dry season.</p>
+        <p>The timing of those two reversals sets how long the lake is filling, and so how much water, sediment and fish habitat it receives.</p>
+      </div>
+      <figure class="photo">
+        <img id="photo2" src="assets/lake-village.jpg" alt="Houses and boats in a floating village on the Tonle Sap lake"
+             onerror="if(!this.dataset.t){this.dataset.t=1;this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg?width=1000'}else{this.closest('.photo').hidden=true}">
+        <figcaption>Floating village on the Tonle Sap. Photo: Jorge Láscar, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Cropped.</figcaption>
+      </figure>
+    </aside>
   </section>
 
-  <section aria-labelledby="h-season" id="seasonSec" hidden>
-    <h2 id="h-season">Seasonal pattern and long-term change</h2>
-    <p class="note" id="seasonNote"></p>
-    <h3>A typical year, and this year against it</h3>
-    <p class="note small">The band covers the middle 80% of days (10th to 90th percentile) for each date across all years on record, with the median line inside it.</p>
-    <div class="chart"><canvas id="seasonChart"></canvas></div>
+  <!-- ============================ 2. LAKE WATER BUDGET ============================ -->
+  <section id="panel-balance" class="panel" role="tabpanel" aria-labelledby="tab-balance" hidden>
+    <div id="wbSec" hidden>
+      <div class="sec-head">
+        <h2 id="h-wb">The lake’s water budget</h2>
+        <label class="sel">Period <select id="wbYear" aria-label="Choose a hydrological year"></select></label>
+      </div>
+      <p class="lead">The lake gains and loses water through the Tonle Sap River, its own tributaries, rain and evaporation. What those do not explain is shown as an <strong>unexplained term</strong>. It holds the overland flow between the Mekong and the floodplain, groundwater exchange and every error in the other terms, so it is not a measurement of any one of them. Years run May to April, as in Kummu et al. (2014).</p>
 
-    <h3 id="h-bars">When the lake fills: start, end and length of the inflow season</h3>
-    <p class="note" id="barsSummary"></p>
-    <div class="chart bars"><canvas id="barsChart"></canvas></div>
-    <ul class="legend" id="barsLegend">
-      <li><i class="sw sw-bar"></i>Longest unbroken spell of inflow into the lake</li>
-      <li><i class="sw sw-open"></i>Season still under way (to latest data)</li>
-      <li><i class="sw sw-nino"></i>El Niño during the flood season (darker = stronger)</li>
-      <li><i class="sw sw-trend"></i>Sen’s-slope trend of start and end dates (faint where not significant)</li>
-    </ul>
-    <p class="note small">A year is marked El Niño when NOAA’s Oceanic Niño Index (ERSST v6) was at or above +0.5 °C, as part of an episode of five or more overlapping seasons, in at least three of the six seasons from May–July to October–December. Shading reflects the highest value in that window. The 2026 value is provisional and still rising. Source: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/">NOAA Climate Prediction Center</a>.</p>
+      <figure class="fig">
+        <div class="chart"><canvas id="wbMonthly"></canvas></div>
+        <ul class="legend" id="wbLegend">
+          <li><i class="sw" style="background:#B0601D"></i>Tonle Sap River, into the lake</li>
+          <li><i class="sw" style="background:#3E8E6A"></i>Tributaries</li>
+          <li><i class="sw" style="background:#7FB2D6"></i>Rain on the lake</li>
+          <li><i class="sw" style="background:#1B6B8A"></i>Tonle Sap River, out of the lake</li>
+          <li><i class="sw" style="background:#C8A24A"></i>Evaporation</li>
+          <li><i class="sw" style="background:#9AA7A9"></i>Unexplained</li>
+          <li><i class="sw sw-line"></i>Change in lake volume</li>
+        </ul>
+        <figcaption><strong>Figure 3.</strong> Monthly water budget for the selected period, in km³ per month. Inflows are plotted upward and outflows downward.</figcaption>
+      </figure>
 
-    <h3 id="h-base">Recent years against the baseline</h3>
-    <p class="note" id="baseSummary"></p>
-    <div id="basePanels">
-      <h4>Turns to inflow (start of the season)</h4>
-      <div class="chart panel-chart"><canvas id="baseStart"></canvas></div>
-      <h4>Turns to outflow (end of the season)</h4>
-      <div class="chart panel-chart"><canvas id="baseEnd"></canvas></div>
-      <h4>Length of the inflow season</h4>
-      <div class="chart panel-chart"><canvas id="baseDuration"></canvas></div>
-      <ul class="legend" id="baseLegend">
-        <li><i class="sw sw-dotb"></i><span id="lgBase">Baseline years</span></li>
-        <li><i class="sw sw-dotr"></i><span id="lgRecent">Recent years</span></li>
-        <li><i class="sw sw-dotg"></i>Other years (not in either period)</li>
-        <li><i class="sw sw-band"></i>Baseline average ± 1 standard deviation</li>
-        <li><i class="sw sw-mean"></i>Baseline average</li>
-        <li><i class="sw sw-cp"></i>Change point, Pettitt test (solid red = significant; faint dashed = best candidate only)</li>
-        <li><i class="sw sw-sen"></i><span id="lgSen">Sen’s-slope trend over the displayed years</span></li>
+      <figure class="fig">
+        <div class="chart shares"><canvas id="wbShares"></canvas></div>
+        <figcaption><strong>Figure 4.</strong> Share of each term in the total water entering and leaving the lake over the selected period.</figcaption>
+      </figure>
+
+      <h3>Yearly budget</h3>
+      <div class="scroll"><table class="grid wrap" id="wbAnnual"><thead></thead><tbody></tbody></table></div>
+      <p class="cap"><strong>Table 3.</strong> <span id="wbAnnualNote"></span></p>
+
+      <h3>Tributary catchments</h3>
+      <div class="scroll"><table class="grid wrap" id="wbCatch"><thead></thead><tbody></tbody></table></div>
+      <p class="cap"><strong>Table 4.</strong> Catchments draining to the lake, and how their flow is obtained.</p>
+
+      <h3>Sense checks</h3>
+      <ul class="checks" id="wbChecks"></ul>
+      <p class="cap">Series coverage and the full method are in <a href="#methods" data-tab-link="methods">Data and methods</a>.</p>
+    </div>
+    <p class="empty-note" id="wbEmpty" hidden>The water budget needs the tributary and rainfall series, which have not been downloaded yet.</p>
+  </section>
+
+  <!-- ============================ 3. LONG-TERM CHANGE ============================ -->
+  <section id="panel-trends" class="panel" role="tabpanel" aria-labelledby="tab-trends" hidden>
+    <div id="seasonSec" hidden>
+      <h2 id="h-season">Long-term change</h2>
+      <p class="lead" id="seasonNote"></p>
+      <p class="jumps">Jump to:
+        <a href="#" class="jump" data-target="sec-season">Seasonal pattern</a> ·
+        <a href="#" class="jump" data-target="sec-bars">Inflow season</a> ·
+        <a href="#" class="jump" data-target="sec-trend">Trends</a> ·
+        <a href="#" class="jump" data-target="sec-base">Baseline comparison</a> ·
+        <a href="#" class="jump" data-target="sec-year">Yearly totals</a></p>
+
+      <section id="sec-season" class="sub">
+        <h3>Seasonal pattern</h3>
+        <figure class="fig">
+          <div class="chart"><canvas id="seasonChart"></canvas></div>
+          <figcaption><strong>Figure 5.</strong> A typical year of discharge. The band covers the middle 80% of days (10th to 90th percentile) for each date across all years shown, with the median inside it; the current year is overlaid.</figcaption>
+        </figure>
+        <figure class="fig">
+          <div class="chart"><canvas id="longFlowChart"></canvas></div>
+          <figcaption><strong>Figure 6.</strong> Modelled Tonle Sap River discharge for the whole display period. Positive is into the lake. <span id="flowNote"></span></figcaption>
+        </figure>
+      </section>
+
+      <section id="sec-bars" class="sub">
+        <h3 id="h-bars">When the lake fills: start, end and length of the inflow season</h3>
+        <p class="lead" id="barsSummary"></p>
+        <figure class="fig">
+          <div class="chart bars"><canvas id="barsChart"></canvas></div>
+          <ul class="legend" id="barsLegend">
+            <li><i class="sw sw-bar"></i>Longest unbroken spell of inflow into the lake</li>
+            <li><i class="sw sw-open"></i>Season still under way (to latest data)</li>
+            <li><i class="sw sw-nino"></i>El Niño during the flood season (darker = stronger)</li>
+            <li><i class="sw sw-trend"></i>Sen’s-slope trend of start and end dates (faint where not significant)</li>
+          </ul>
+          <figcaption><strong>Figure 7.</strong> Start, end and duration of the inflow season each year. A year is marked El Niño when NOAA’s Oceanic Niño Index (ERSST v6) was at or above +0.5 °C, as part of an episode of five or more overlapping seasons, in at least three of the six seasons from May–July to October–December. Shading reflects the highest value in that window; 2026 is provisional. Source: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/oni/v6/">NOAA Climate Prediction Center</a>.</figcaption>
+        </figure>
+        <figure class="fig">
+          <div class="chart short"><canvas id="annualChart"></canvas></div>
+          <figcaption><strong>Figure 8.</strong> Water moved through the Tonle Sap River each calendar year, in km³ (complete years only, 330 or more days of data).</figcaption>
+        </figure>
+      </section>
+
+      <section id="sec-trend" class="sub">
+        <h3 id="ltHeading">Trend over the record</h3>
+        <div class="scroll"><table class="grid wrap" id="ltTable"><thead></thead><tbody></tbody></table></div>
+        <p class="cap"><strong>Table 5.</strong> <span id="ltNote"></span></p>
+      </section>
+
+      <section id="sec-base" class="sub">
+        <h3 id="h-base">Recent years against the baseline</h3>
+        <p class="lead" id="baseSummary"></p>
+        <div id="basePanels">
+          <figure class="fig">
+            <h4>Turns to inflow (start of the season)</h4>
+            <div class="chart panel-chart"><canvas id="baseStart"></canvas></div>
+            <h4>Turns to outflow (end of the season)</h4>
+            <div class="chart panel-chart"><canvas id="baseEnd"></canvas></div>
+            <h4>Length of the inflow season</h4>
+            <div class="chart panel-chart"><canvas id="baseDuration"></canvas></div>
+            <ul class="legend" id="baseLegend">
+              <li><i class="sw sw-dotb"></i><span id="lgBase">Baseline years</span></li>
+              <li><i class="sw sw-dotr"></i><span id="lgRecent">Recent years</span></li>
+              <li><i class="sw sw-dotg"></i>Other years (not in either period)</li>
+              <li><i class="sw sw-band"></i>Baseline average ± 1 standard deviation</li>
+              <li><i class="sw sw-mean"></i>Baseline average</li>
+              <li><i class="sw sw-cp"></i>Change point, Pettitt test (solid red = significant; faint dashed = best candidate only)</li>
+              <li><i class="sw sw-sen"></i><span id="lgSen">Sen’s-slope trend over the displayed years</span></li>
+            </ul>
+            <figcaption><strong>Figure 9.</strong> Each dot is one year. The shaded band is the baseline’s normal range, so recent dots outside it are unusual relative to the baseline.</figcaption>
+          </figure>
+        </div>
+        <div class="scroll"><table class="grid wrap" id="cmpTable"><thead></thead><tbody></tbody></table></div>
+        <p class="cap" id="cmpCoverage"></p>
+        <p class="cap"><strong>Table 6.</strong> <span id="cmpNote"></span></p>
+
+        <h4>When did the shift happen? Pettitt change-point test</h4>
+        <div class="scroll"><table class="grid wrap" id="cpTable"><thead></thead><tbody></tbody></table></div>
+        <p class="cap"><strong>Table 7.</strong> <span id="cpNote"></span></p>
+      </section>
+
+      <section id="sec-year" class="sub">
+        <h3 id="h-year">Yearly totals</h3>
+        <div class="scroll"><table class="grid wrap" id="yearTable"><thead></thead><tbody></tbody></table></div>
+        <p class="cap"><strong>Table 8.</strong> Volumes add up daily discharge on days with all three gauges reporting, so years with gaps understate the totals.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============================ 4. DATA AND METHODS ============================ -->
+  <section id="panel-methods" class="panel" role="tabpanel" aria-labelledby="tab-methods" hidden>
+    <h2 id="h-method">Data and methods</h2>
+    <p class="lead">Every number on this site is computed automatically from published gauge records. This page sets out what is used, how it is processed, and what the results can and cannot support.</p>
+
+    <section class="sub">
+      <h3>1. Data sources</h3>
+      <div class="scroll"><table class="grid wrap plainhead">
+        <thead><tr><th>Series</th><th>Variable</th><th>Source</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Phnom Penh Port, Prek Kdam, Kompong Luong</td><td>Water level above gauge zero</td><td>Mekong River Commission Data Portal</td><td>River flow model, lake level, lake area and volume</td></tr>
+          <tr><td>Seven tributary stage gauges</td><td>Water level</td><td>MRC Data Portal</td><td>Tributary inflow to the lake</td></tr>
+          <tr><td>Eight rain gauges</td><td>Rainfall</td><td>MRC Data Portal</td><td>Rain falling on the lake</td></tr>
+          <tr><td>Evaporation</td><td>Monthly pan-evaporation averages</td><td>Kummu et al. (2014), read from their Fig. 3C</td><td>Evaporation from the lake (a placeholder until station data are added)</td></tr>
+          <tr><td>El Niño years</td><td>Oceanic Niño Index (ERSST v6)</td><td>NOAA Climate Prediction Center</td><td>Marking flood seasons in Figure 7</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cap"><strong>Table 9.</strong> Data used. Series are downloaded automatically several times a day from the portal’s time-series service and reduced to one value per day (mean for levels, sum for rainfall).</p>
+      <div id="wbDataBlock">
+        <div class="scroll"><table class="grid wrap" id="wbSeries"><thead></thead><tbody></tbody></table></div>
+        <p class="cap"><strong>Table 10.</strong> Coverage of the tributary and rainfall series used in the water budget.</p>
+      </div>
+    </section>
+
+    <section class="sub">
+      <h3>2. Reference level</h3>
+      <p>Each gauge reports height above its own zero. Each reading is raised by the height of that zero above mean sea level (Phnom Penh Port 0 m, Prek Kdam 0.08 m, Kompong Luong 0.64 m), putting all three on one reference, <span class="datum-short">MSL</span>. The flow equations below were fitted by Kummu et al. on the Ha Tien datum. A constant offset between datums leaves the level difference between gauges unchanged but slightly alters the Prek Kdam term, so magnitudes may differ a little from the original fit. Tributary stage gauges are used as reported because their zero elevations are not available.</p>
+    </section>
+
+    <section class="sub">
+      <h3>3. Tonle Sap River flow</h3>
+      <p>Flow at Prek Kdam is estimated from three gauge levels using the rating relationships of Kummu et al. (2014), updated to 2026:</p>
+      <p class="eq">F = WL<sub>PK</sub><sup>1.2</sup> × |WL<sub>PP</sub> − WL<sub>KL</sub>|<sup>0.5</sup></p>
+      <p class="eq">Q<sub>in</sub> = −15.0467 F² + 859.839 F − 782.264 <span>(r² = 0.95)</span></p>
+      <p class="eq">Q<sub>out</sub> = 8.784 F² + 434.465 F + 167.151 <span>(r² = 0.98)</span></p>
+      <p>WL<sub>PP</sub>, WL<sub>PK</sub> and WL<sub>KL</sub> are the daily mean levels at Phnom Penh Port, Prek Kdam and Kompong Luong. Flow is inflow to the lake when the Phnom Penh level is above Kompong Luong, and outflow when it is below. Discharge is reported in m³/s, positive into the lake. Three choices go beyond the published equations: the inflow polynomial is negative for very small F, so it is set to zero there; levels within 0.02 m of each other are labelled slack water with zero flow; and daily means are used throughout. These are modelled values, not direct measurements of discharge.</p>
+    </section>
+
+    <section class="sub">
+      <h3>4. Lake water budget</h3>
+      <p>The budget follows Kummu et al. (2014): the change in lake volume equals the Tonle Sap River flow plus tributary inflow plus overland flow plus rain minus evaporation. Lake area and volume come from the Kompong Luong level (their Equations 2 and 3, with the published erratum applied to Equation 2). Tributary flow is computed from stage with their rating curves, scaled from the gauged to the whole catchment and reduced by the flooded fraction of each catchment. Catchments without a usable gauge receive the median flow per unit area of the gauged ones. Rain is the mean of the rain gauges, multiplied by lake area. Evaporation is a monthly climatology multiplied by lake area. Overland flow is not measured; it is left in the unexplained term together with groundwater exchange and all errors.</p>
+      <p>Four problems in the paper’s supplement were found and handled: the Sangker and Mongol Borey rating curves give negative flow as printed and those catchments are treated as ungauged; the top segment of the Sisophon rating is garbled and the middle segment is extended; and the flooded-area curves for Sreng and Sangker disagree with the paper’s Table S1 and are rescaled to it. The tributary ratings date from 1997–2005 and have not been re-checked against recent flow measurements.</p>
+    </section>
+
+    <section class="sub">
+      <h3>5. Inflow season, trend and change statistics</h3>
+      <ul class="plain">
+        <li><strong>Inflow season.</strong> For each year, the longest unbroken spell of inflow. Direction changes lasting under three days are treated as flicker, a data gap of more than five days breaks a spell, and a completed spell shorter than 20 days is not counted as the season. A start or end counts in the statistics only if it was actually observed.</li>
+        <li><strong>Trends.</strong> Mann–Kendall test with Sen’s slope and its 95% confidence interval, plus a second p-value corrected for year-to-year persistence (Hamed and Rao). A trend is called significant only if both p-values are below 0.05. Six measures are tested without correction for multiple tests.</li>
+        <li><strong>Baseline comparison.</strong> Seasons from <span class="bl-label">the baseline period</span> are compared with <span class="rc-label">the later years</span> using the Hodges–Lehmann shift (the median of all recent-minus-baseline differences) with a 95% confidence interval and a Mann–Whitney test. The two periods do not overlap. A baseline is a reference period, not a record free of change.</li>
+        <li><strong>Change point.</strong> The Pettitt test names the single year at which a series most likely stepped to a new level. It always names a candidate, so only a small p-value supports a real shift. It looks for one abrupt step, so a steady drift can also trigger it, and it assumes independent years.</li>
+        <li><strong>El Niño years.</strong> As defined under Figure 7.</li>
       </ul>
-    </div>
-    <div class="scroll"><table class="grid wrap" id="cmpTable"><thead></thead><tbody></tbody></table></div>
-    <p class="note small" id="cmpCoverage"></p>
+    </section>
 
-    <h4>When did the shift happen? Pettitt change-point test</h4>
-    <div class="scroll"><table class="grid wrap" id="cpTable"><thead></thead><tbody></tbody></table></div>
-    <p class="note small" id="cpNote"></p>
-    <p class="note small" id="cmpNote"></p>
+    <section class="sub">
+      <h3>6. Limitations</h3>
+      <ul class="plain">
+        <li>Discharge is modelled from levels with published rating relationships; nothing here is a direct flow measurement.</li>
+        <li>A step change in any gauge record, for example a re-surveyed gauge zero, would appear as a trend or change point. Older records may differ in practice and quality.</li>
+        <li>With 20 to 30 years a non-significant test does not show that nothing is changing, only that the record cannot tell.</li>
+        <li>The water budget covers only years with telemetered tributary and rainfall records, and about half of the catchment area is estimated rather than gauged.</li>
+        <li>The unexplained term is a residual and should be read with its uncertainty, not as overland flow.</li>
+      </ul>
+    </section>
 
-    <h3>Water moved each year</h3>
-    <p class="note small">Complete years only (330+ days of data).</p>
-    <div class="chart short"><canvas id="annualChart"></canvas></div>
+    <section class="sub">
+      <h3>7. References</h3>
+      <ul class="refs">
+        <li>Hamed, K.H. and Rao, A.R. (1998). A modified Mann–Kendall trend test for autocorrelated data. <em>Journal of Hydrology</em> 204, 182–196.</li>
+        <li>Hodges, J.L. and Lehmann, E.L. (1963). Estimates of location based on rank tests. <em>Annals of Mathematical Statistics</em> 34, 598–611.</li>
+        <li>Kendall, M.G. (1975). <em>Rank Correlation Methods</em>. Griffin, London.</li>
+        <li>Kummu, M., Tes, S., Yin, S., Adamson, P., Józsa, J., Koponen, J., Richey, J. and Sarkkula, J. (2014). Water balance analysis for the Tonle Sap Lake–floodplain system. <em>Hydrological Processes</em> 28(4), 1722–1733. doi:10.1002/hyp.9718</li>
+        <li>Mann, H.B. (1945). Nonparametric tests against trend. <em>Econometrica</em> 13, 245–259.</li>
+        <li>Mann, H.B. and Whitney, D.R. (1947). On a test of whether one of two random variables is stochastically larger than the other. <em>Annals of Mathematical Statistics</em> 18, 50–60.</li>
+        <li>Pettitt, A.N. (1979). A non-parametric approach to the change-point problem. <em>Applied Statistics</em> 28, 126–135.</li>
+        <li>Sen, P.K. (1968). Estimates of the regression coefficient based on Kendall’s tau. <em>Journal of the American Statistical Association</em> 63, 1379–1389.</li>
+      </ul>
+    </section>
 
-    <h3 id="ltHeading">Trend over the record</h3>
-    <div class="scroll"><table class="grid wrap" id="ltTable"><thead></thead><tbody></tbody></table></div>
-    <p class="note small" id="ltNote"></p>
-  </section>
-
-  <section aria-labelledby="h-year">
-    <h2 id="h-year">Yearly totals</h2>
-    <p class="note">Volumes add up daily discharge on days with all three gauges reporting, so years with gaps understate the totals.</p>
-    <div class="scroll"><table class="grid" id="yearTable"><thead></thead><tbody></tbody></table></div>
-  </section>
-
-  <section aria-labelledby="h-wb" id="wbSec" hidden>
-    <div class="sec-head">
-      <h2 id="h-wb">The lake’s water budget</h2>
-      <label class="sel">Period <select id="wbYear" aria-label="Choose a hydrological year"></select></label>
-    </div>
-    <p class="note">The lake gains and loses water through the Tonle Sap River, its own tributaries, rain and evaporation. What those do not explain is shown as an <strong>unexplained term</strong>: it holds the overland flow between the Mekong and the floodplain, groundwater exchange and every error in the other terms, so it is not a measurement of any one of them. Years run May to April, as in Kummu et al. (2014).</p>
-
-    <h3>Month by month</h3>
-    <div class="chart"><canvas id="wbMonthly"></canvas></div>
-    <ul class="legend" id="wbLegend">
-      <li><i class="sw" style="background:#B0601D"></i>Tonle Sap River, into the lake</li>
-      <li><i class="sw" style="background:#3E8E6A"></i>Tributaries</li>
-      <li><i class="sw" style="background:#7FB2D6"></i>Rain on the lake</li>
-      <li><i class="sw" style="background:#1B6B8A"></i>Tonle Sap River, out of the lake</li>
-      <li><i class="sw" style="background:#C8A24A"></i>Evaporation</li>
-      <li><i class="sw" style="background:#9AA7A9"></i>Unexplained</li>
-      <li><i class="sw sw-trend"></i>Change in lake volume</li>
-    </ul>
-
-    <h3>Where the water comes from and goes</h3>
-    <div class="chart shares"><canvas id="wbShares"></canvas></div>
-
-    <h3>Yearly budget</h3>
-    <div class="scroll"><table class="grid wrap" id="wbAnnual"><thead></thead><tbody></tbody></table></div>
-    <p class="note small" id="wbAnnualNote"></p>
-
-    <h3>Tributary catchments</h3>
-    <div class="scroll"><table class="grid wrap" id="wbCatch"><thead></thead><tbody></tbody></table></div>
-
-    <h3>Sense checks</h3>
-    <ul class="checks" id="wbChecks"></ul>
-
-    <h3>Data behind the budget</h3>
-    <div class="scroll"><table class="grid wrap" id="wbSeries"><thead></thead><tbody></tbody></table></div>
-    <p class="note small" id="wbMethod"></p>
-  </section>
-
-  <section aria-labelledby="h-method" class="method">
-    <h2 id="h-method">How the numbers are made</h2>
-    <p>Water levels for Phnom Penh Port, Prek Kdam and Kompong Luong are time series from the <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>, fetched automatically several times a day. Each gauge reads height above its own zero, so each reading is first raised by that zero’s height above mean sea level (Phnom Penh Port 0 m, Prek Kdam 0.08 m, Kompong Luong 0.64 m). That puts all three on one reference, <span class="datum-short">MSL</span>, and daily means are taken.</p>
-    <p class="eq">F = WL<sub>PK</sub><sup>1.2</sup> × |WL<sub>PP</sub> − WL<sub>KL</sub>|<sup>0.5</sup></p>
-    <p class="eq">Q<sub>in</sub> = −15.0467 F² + 859.839 F − 782.264 <span>(r² = 0.95)</span></p>
-    <p class="eq">Q<sub>out</sub> = 8.784 F² + 434.465 F + 167.151 <span>(r² = 0.98)</span></p>
-    <p>Based on Kummu et al. (2013), updated to 2026. Flow is inflow when the Phnom Penh level is above Kompong Luong and outflow when it is below. The fitted equations were developed on the Ha Tien datum; a constant offset between datums leaves the level difference unchanged but slightly alters the WL<sub>PK</sub> term. The inflow polynomial is negative for very small F, so it is set to zero there. When the two levels differ by less than the slack threshold (set in <code>config.json</code>), flow is shown as slack. These are modelled values, not direct discharge measurements.</p>
+    <section class="sub">
+      <h3>8. How to cite</h3>
+      <p class="citebox"><span class="ph">[Authors]</span> (<span class="ph">[year]</span>). Tonle Sap River flow monitor [web application]. Newcastle University. <span class="ph">[URL]</span>. Accessed <span class="ph">[date]</span>. Data: Mekong River Commission Data Portal.</p>
+    </section>
   </section>
 </main>
 
-<footer class="wrap foot">
-  <p id="stamp"></p>
-  <p>Data: <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>. Flow model and lake water budget after Kummu et al. (2014); tributary and rainfall series from the same portal. El Niño data: NOAA Climate Prediction Center.</p>
-  <p>Photos: Jorge Láscar via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (<a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg">header</a>, <a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202547090).jpg">lake village</a>); cropped, header darkened.</p>
+<footer class="foot">
+  <div class="wrap">
+    <p id="stamp"></p>
+    <p>Data: <a href="https://portal.mrcmekong.org/">Mekong River Commission Data Portal</a>. Flow model and lake water budget after Kummu et al. (2014). El Niño classification: NOAA Climate Prediction Center.</p>
+    <p>Header photo: Jorge Láscar via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (<a href="https://commons.wikimedia.org/wiki/File:Tonl%C3%A9_Sap_Floating_Village_(6202545932).jpg">source</a>); cropped and darkened. Lake village photo as credited beside it.</p>
+  </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>

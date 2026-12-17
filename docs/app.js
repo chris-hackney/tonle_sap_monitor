@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var SILT = "#B0601D", LAKE = "#1B6B8A";
-  var state = { rows: [], summary: null, days: 365, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, barsChart: null, wb: null, wbMonthly: null, wbShares: null };
+  var state = { rows: [], summary: null, days: 90, flowChart: null, levelChart: null, seasonChart: null, annualChart: null, barsChart: null, wb: null, wbMonthly: null, wbShares: null, longFlow: null };
 
   var fmtInt = function (n) { return n == null ? "–" : Math.round(n).toLocaleString("en-GB"); };
   var fmt = function (n, d) { return n == null ? "–" : Number(n).toFixed(d == null ? 2 : d); };
@@ -52,9 +52,14 @@
     document.querySelectorAll(".datum-name").forEach(function (n) { n.textContent = dn; });
     document.querySelectorAll(".datum-short").forEach(function (n) { n.textContent = s.reference_datum; });
     renderHero(s); renderBanner(s); renderCharts(); renderTrends(s); renderLongTerm(s); renderYears(s); renderWB();
-    el("allBtn").textContent = "Since " + (s.first_date || "").slice(0, 4);
-    el("stamp").textContent = "Latest complete day: " + fmtDate(s.latest.date) + ". Page data rebuilt " +
-      new Date(s.generated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + ".";
+    renderLongFlow();
+    var built = new Date(s.generated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    el("stamp").textContent = "Latest complete day: " + fmtDate(s.latest.date) + ". Page data rebuilt " + built + ".";
+    el("asof").textContent = "Observations to " + fmtDate(s.latest.date) + "  ·  page data rebuilt " + built;
+    if (s.baseline) {
+      document.querySelectorAll(".bl-label").forEach(function (n) { n.textContent = s.baseline.start_year + "–" + s.baseline.end_year; });
+      document.querySelectorAll(".rc-label").forEach(function (n) { n.textContent = "the years from " + s.baseline.recent_start_year; });
+    }
   }
 
   function renderHero(s) {
@@ -80,7 +85,7 @@
             '<text class="node-unit" x="890" y="172" text-anchor="end">Lake gauge</text>';
     if (dir === "in" || dir === "out") {
       var x1 = dir === "in" ? 300 : 660, x2 = dir === "in" ? 660 : 300;
-      html += '<line x1="' + x1 + '" y1="196" x2="' + x2 + '" y2="196" stroke="' + (dir === "in" ? SILT : "#6BBAD6") +
+      html += '<line x1="' + x1 + '" y1="196" x2="' + x2 + '" y2="196" stroke="' + (dir === "in" ? SILT : LAKE) +
               '" stroke-width="4" marker-end="url(#head-' + dir + ')"/>' +
               '<text class="node-unit" x="480" y="222" text-anchor="middle">' + (dir === "in" ? "into the lake" : "out of the lake") + "</text>";
     }
@@ -109,10 +114,10 @@
     b.hidden = !msgs.length; b.innerHTML = msgs.join("");
   }
 
-  function slice() {
+  function slice(days) {
     var rows = state.rows;
-    if (state.days > 0 && rows.length) {
-      var end = new Date(rows[rows.length - 1].date + "T00:00:00Z").getTime() - state.days * 864e5;
+    if (days > 0 && rows.length) {
+      var end = new Date(rows[rows.length - 1].date + "T00:00:00Z").getTime() - days * 864e5;
       rows = rows.filter(function (r) { return new Date(r.date + "T00:00:00Z").getTime() >= end; });
     }
     // Long ranges: average into ~1,500 buckets so the charts stay quick and readable
@@ -130,28 +135,38 @@
     return out;
   }
 
-  function renderCharts() {
-    var rows = slice(), labels = rows.map(function (r) { return r.date; });
-    var agg = rows.length && state.rows.length > rows.length && rows.length > 1 ? "averaged" : "";
-    el("flowNote").textContent = agg && state.days === 0 ? "Long ranges are averaged into about 1,500 points so the chart stays readable." : "";
-    Chart.defaults.font.family = '"Public Sans", system-ui, sans-serif';
-    Chart.defaults.color = "#44585C";
+  function flowCfg(rows) {
+    var labels = rows.map(function (r) { return r.date; });
     var xopt = { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } };
-
-    var q = rows.map(function (r) { return r.q_m3s; });
-    var fd = { labels: labels, datasets: [{
-      label: "Discharge (m³/s)", data: q, borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: false,
-      fill: { target: "origin", above: "rgba(176,96,29,.35)", below: "rgba(27,107,138,.35)" },
+    var data = { labels: labels, datasets: [{
+      label: "Discharge (m³/s)", data: rows.map(function (r) { return r.q_m3s; }), borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: false,
+      fill: { target: "origin", above: "rgba(176,96,29,.30)", below: "rgba(27,107,138,.30)" },
       segment: { borderColor: function (c) { return (c.p0.parsed.y + c.p1.parsed.y) >= 0 ? SILT : LAKE; } }
     }] };
-    var fopts = {
+    var options = {
       responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) {
         var v = c.parsed.y; return v == null ? "no data" : (v >= 0 ? "Into lake: " : "Out of lake: ") + fmtInt(Math.abs(v)) + " m³/s"; } } } },
       scales: { x: xopt, y: { title: { display: true, text: "m³/s (+ into lake)" }, grid: { color: "#D5DEDD" } } }
     };
-    if (state.flowChart) { state.flowChart.data = fd; state.flowChart.update(); }
-    else state.flowChart = new Chart(el("flowChart"), { type: "line", data: fd, options: fopts });
+    return { data: data, options: options };
+  }
+
+  function renderLongFlow() {
+    var rows = slice(0), fc = flowCfg(rows);
+    el("flowNote").textContent = state.rows.length > rows.length ? "Daily values are averaged into about 1,500 points so the chart stays readable." : "";
+    upsert("longFlow", "longFlowChart", { type: "line", data: fc.data, options: fc.options });
+  }
+
+  function renderCharts() {
+    var rows = slice(state.days), labels = rows.map(function (r) { return r.date; });
+    Chart.defaults.font.family = '"Public Sans", system-ui, sans-serif';
+    Chart.defaults.color = "#44585C";
+    var xopt = { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } };
+
+    var fc = flowCfg(rows);
+    if (state.flowChart) { state.flowChart.data = fc.data; state.flowChart.update(); }
+    else state.flowChart = new Chart(el("flowChart"), { type: "line", data: fc.data, options: fc.options });
 
     var mk = function (label, key, color) { return { label: label, data: rows.map(function (r) { return r[key]; }),
       borderColor: color, backgroundColor: color, borderWidth: 1.6, pointRadius: 0, tension: 0.2 }; };
@@ -179,7 +194,7 @@
     }).join("");
     el("trendTable").querySelector("tbody").innerHTML = rows || '<tr><td colspan="2">Not enough data yet.</td></tr>';
 
-    var rev = s.reversals.slice().reverse().slice(0, 12).map(function (e) {
+    var rev = s.reversals.slice().reverse().slice(0, 6).map(function (e) {
       return "<tr><td>" + fmtDate(e.date) + "</td><td>" + (e.to === "in" ? "Turned to inflow" : "Turned to outflow") + "</td></tr>";
     }).join("");
     el("revTable").querySelector("tbody").innerHTML = rev || '<tr><td colspan="2">No reversals in the stored record yet.</td></tr>';
@@ -557,7 +572,9 @@
 
   function renderWB() {
     var w = state.wb, sec = el("wbSec");
-    if (!w || w.empty || !(w.annual || []).length) { sec.hidden = true; return; }
+    var none = !w || w.empty || !(w.annual || []).length;
+    el("wbEmpty").hidden = !none; el("wbDataBlock").hidden = !w || !(w.series || []).length;
+    if (none) { sec.hidden = true; if (w && (w.series || []).length) renderWBTables(w, true); return; }
     sec.hidden = false;
     var sel = el("wbYear"), prev = sel.value, full = w.complete_years || [];
     if (!sel.options.length) {
@@ -596,8 +613,9 @@
         scales: { x: { stacked: true, grid: grid, title: { display: true, text: "km³" } }, y: { stacked: true, grid: { display: false } } } } });
   }
 
-  function renderWBTables(w) {
+  function renderWBTables(w, coverageOnly) {
     var ref = w.reference || {};
+    if (coverageOnly) { fillSeriesTable(w); return; }
     el("wbAnnual").querySelector("thead").innerHTML = "<tr><th>Year (May–Apr)</th><th>Days</th><th>River in</th><th>Tributaries</th><th>Rain</th><th>Unexpl. in</th><th>Total in</th><th>River out</th><th>Evap.</th><th>Unexpl. out</th><th>Total out</th><th>Volume change</th><th>Net unexplained, % of inflow</th></tr>";
     var rows = w.annual.slice().reverse().map(function (a) {
       var ti = a.tsr_in + a.trib + a.prec + a.resid_in, to = a.tsr_out + a.evap + a.resid_out;
@@ -633,12 +651,15 @@
     if (wk.length) items.push("Lake level at Kompong Luong in the last complete year (" + wk[wk.length - 1] + "): " + wl[wk[wk.length - 1]][0] + " to " + wl[wk[wk.length - 1]][1] + " m. Kummu et al. found 1.2–1.5 m at the driest time and 6.9–10.4 m at the peak.");
     el("wbChecks").innerHTML = items.map(function (t) { return "<li>" + t + "</li>"; }).join("");
 
+    fillSeriesTable(w);
+  }
+
+  function fillSeriesTable(w) {
     el("wbSeries").querySelector("thead").innerHTML = "<tr><th>Series</th><th>Type</th><th>First day</th><th>Latest day</th><th>Days stored</th></tr>";
     el("wbSeries").querySelector("tbody").innerHTML = (w.series || []).map(function (x) {
       return '<tr class="' + (x.ok ? "" : "weak") + '"><td>' + x.name + (x.river ? " (" + x.river + ")" : "") + "</td><td>" + (x.kind === "level" ? "stage" : "rainfall") + "</td><td>" + (x.first ? fmtDate(x.first) : "–") + "</td><td>" + (x.last ? fmtDate(x.last) : "–") +
         "</td><td>" + x.days + (x.ok ? "" : " (last fetch failed)") + "</td></tr>";
     }).join("");
-    el("wbMethod").textContent = "Method, after Kummu et al. (2014): lake area and volume from the Kompong Luong level; Tonle Sap River flow from this page’s three-gauge model; tributary flow from stage gauges using that paper’s rating curves, scaled from the gauged to the whole catchment and reduced by the flooded part; rain from the mean of the rain gauges; evaporation from the paper’s monthly pan-evaporation averages. Tributary ratings come from 1997–2005 and have not been re-checked against recent measurements, and several catchments have no usable gauge, so tributary flow is the least certain measured term. Gauge zeros for the tributary stations are not known, so their readings are used as reported.";
   }
 
   function renderYears(s) {
@@ -659,6 +680,46 @@
       if (state.rows.length) renderCharts();
     });
   });
+
+
+  // ---------------- tabs ----------------
+  var TAB_IDS = ["current", "balance", "trends", "methods"];
+  function resizeCharts() {
+    if (!window.Chart || !Chart.instances) return;
+    Object.keys(Chart.instances).forEach(function (k) { try { Chart.instances[k].resize(); } catch (e) { /* chart already destroyed */ } });
+  }
+  function showTab(id, updateHash) {
+    if (TAB_IDS.indexOf(id) < 0) id = "current";
+    TAB_IDS.forEach(function (t) {
+      var on = t === id, b = el("tab-" + t);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      el("panel-" + t).hidden = !on;
+    });
+    if (updateHash && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+    var top = el("mast").offsetHeight;
+    if (window.scrollY > top) window.scrollTo(0, top);
+    resizeCharts();          // charts drawn while their tab was hidden need a size
+  }
+  document.querySelectorAll("[data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { showTab(b.getAttribute("data-tab"), true); });
+    b.addEventListener("keydown", function (e) {
+      var i = TAB_IDS.indexOf(b.getAttribute("data-tab")), n = null;
+      if (e.key === "ArrowRight") n = (i + 1) % TAB_IDS.length;
+      else if (e.key === "ArrowLeft") n = (i + TAB_IDS.length - 1) % TAB_IDS.length;
+      else if (e.key === "Home") n = 0;
+      else if (e.key === "End") n = TAB_IDS.length - 1;
+      if (n != null) { e.preventDefault(); showTab(TAB_IDS[n], true); el("tab-" + TAB_IDS[n]).focus(); }
+    });
+  });
+  document.querySelectorAll("[data-tab-link]").forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); showTab(a.getAttribute("data-tab-link"), true); });
+  });
+  document.querySelectorAll(".jump").forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); var t = el(a.getAttribute("data-target")); if (t) t.scrollIntoView(); });
+  });
+  window.addEventListener("hashchange", function () { showTab(location.hash.slice(1), false); });
+  showTab(TAB_IDS.indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : "current", false);
 
   load();
 })();
