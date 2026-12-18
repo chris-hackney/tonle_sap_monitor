@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T22:04:37Z",
+ "generated_at": "2026-12-18T05:21:40Z",
  "series": [
   {
    "key": "TRIB_BORIBO",
@@ -8,8 +8,8 @@
    "river": "Boribo River",
    "catchment": "Baribor",
    "first": "2018-05-31",
-   "last": "2026-12-17",
-   "days": 1390,
+   "last": "2026-12-18",
+   "days": 1391,
    "ok": true,
    "error": null
   },
@@ -20,8 +20,8 @@
    "river": "Sangkae river",
    "catchment": "Sangker",
    "first": "2018-05-14",
-   "last": "2026-12-17",
-   "days": 1142,
+   "last": "2026-12-18",
+   "days": 1143,
    "ok": true,
    "error": null
   },
@@ -68,8 +68,8 @@
    "river": "Stung Sen",
    "catchment": "Sen",
    "first": "2018-05-13",
-   "last": "2026-12-17",
-   "days": 2169,
+   "last": "2026-12-18",
+   "days": 2170,
    "ok": true,
    "error": null
   },
@@ -128,8 +128,8 @@
    "river": null,
    "catchment": null,
    "first": "2017-01-01",
-   "last": "2026-12-17",
-   "days": 2219,
+   "last": "2026-12-18",
+   "days": 2220,
    "ok": true,
    "error": null
   },
@@ -164,8 +164,8 @@
    "river": null,
    "catchment": null,
    "first": "2018-05-13",
-   "last": "2026-12-17",
-   "days": 2410,
+   "last": "2026-12-18",
+   "days": 2411,
    "ok": true,
    "error": null
   },
