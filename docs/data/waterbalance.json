@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T22:54:17Z",
+ "generated_at": "2026-12-25T05:58:34Z",
  "series": [
   {
    "key": "TRIB_BORIBO",
@@ -8,8 +8,8 @@
    "river": "Boribo River",
    "catchment": "Baribor",
    "first": "2018-05-31",
-   "last": "2026-12-24",
-   "days": 1397,
+   "last": "2026-12-25",
+   "days": 1398,
    "ok": true,
    "error": null
   },
@@ -68,8 +68,8 @@
    "river": "Stung Sen",
    "catchment": "Sen",
    "first": "2018-05-13",
-   "last": "2026-12-24",
-   "days": 2176,
+   "last": "2026-12-25",
+   "days": 2177,
    "ok": true,
    "error": null
   },
@@ -164,8 +164,8 @@
    "river": null,
    "catchment": null,
    "first": "2018-05-13",
-   "last": "2026-12-24",
-   "days": 2417,
+   "last": "2026-12-25",
+   "days": 2418,
    "ok": true,
    "error": null
   },
