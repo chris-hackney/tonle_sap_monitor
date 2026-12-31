@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T06:19:45Z",
+ "generated_at": "2026-12-31T19:50:27Z",
  "series": [
   {
    "key": "TRIB_BORIBO",
@@ -20,8 +20,8 @@
    "river": "Sangkae river",
    "catchment": "Sangker",
    "first": "2018-05-14",
-   "last": "2026-12-22",
-   "days": 1147,
+   "last": "2026-12-31",
+   "days": 1148,
    "ok": true,
    "error": null
   },
